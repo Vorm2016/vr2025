@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EBD Interativa - Escola Bíblica Dominical</title>
+  
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.7/babel.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- FONTES ATUALIZADAS -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@400;700&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.tiny.cloud/1/eh3ytd8uq72smnv527m6kuc92jzqx2mubkgx875585v2tjxt/tinymce/7/tinymce.min.js" referrerpolicy="origin"></script>
+  <script src="https://unpkg.com/imask"></script>
+
+  <style>
+    /* ESTILOS ATUALIZADOS */
+    .tab-button { transition: all 0.3s ease; border-bottom: 3px solid transparent; padding-bottom: 8px; }
+    .tab-button.active { border-bottom-color: #f59e0b; color: #3730a3; }
+    .badge-unlocked { animation: pop-in 0.5s ease-out forwards; }
+    @keyframes pop-in { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    
+    .option-correct { background-color: #ecfdf5 !important; border-color: #10b981 !important; color: #047857 !important; }
+    .option-incorrect { background-color: #fef2f2 !important; border-color: #ef4444 !important; color: #b91c1c !important; }
+    .option-selected { background-color: #fffbeb; border-color: #f59e0b; }
+
+    .toast-container { position: fixed; top: 1.25rem; right: 1.25rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.75rem; }
+    .toast { display: flex; align-items: center; padding: 1rem; border-radius: 0.5rem; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); animation: toast-in 0.5s ease; border-left-width: 4px; }
+    .toast-success { background-color: #f0fdf4; color: #15803d; border-color: #22c55e; }
+    .toast-error { background-color: #fef2f2; color: #b91c1c; border-color: #ef4444; }
+    @keyframes toast-in { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  
+    .certificate-border { border: 1px solid #c0a062; position: relative; }
+    .certificate-border::before, .certificate-border::after { content: ''; position: absolute; background-color: transparent; border-color: #c0a062; border-style: solid; }
+    .certificate-border::before { top: -6px; left: -6px; right: -6px; bottom: -6px; border-width: 2px; }
+    .certificate-border::after { top: 6px; left: 6px; right: 6px; bottom: 6px; border-width: 1px; }
+
+    /* ESTILOS DE IMPRESSÃO MANTIDOS */
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      .no-print { display: none !important; }
+    }
+    
+    /* MELHORIA NOS INPUTS E SELECTS */
+    input, select, textarea {
+        transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    .form-input {
+      @apply w-full p-3 border border-slate-300 rounded-lg bg-slate-50 focus:ring-2 focus:ring-amber-400 focus:border-amber-400 focus:bg-white;
+    }
+    .btn {
+      @apply font-semibold py-2 px-5 rounded-lg shadow-sm transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed;
+    }
+    .btn-primary {
+      @apply bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500;
+    }
+    .btn-secondary {
+      @apply bg-slate-200 text-slate-800 hover:bg-slate-300 focus:ring-2 focus:ring-offset-2 focus:ring-slate-400;
+    }
+    .btn-accent {
+       @apply bg-amber-500 text-indigo-900 hover:bg-amber-600 focus:ring-2 focus:ring-offset-2 focus:ring-amber-500;
+    }
+    .btn-danger {
+      @apply bg-red-600 text-white hover:bg-red-700 focus:ring-2 focus:ring-offset-2 focus:ring-red-500;
+    }
+
+  </style>
+
+  <script>
+    // CONFIGURAÇÃO DO TAILWIND ATUALIZADA
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { 
+            'background': '#f8fafc', // slate-50
+            'brand-primary': '#4338ca', // indigo-700
+            'accent': '#f59e0b', // amber-500
+            'text-primary': '#1e293b', // slate-800
+            'text-secondary': '#64748b', // slate-500
+            'surface': '#ffffff', 
+            'certificate-gold': '#c0a062',
+            'certificate-text': '#5a4a2a',
+          },
+          fontFamily: { 
+            'sans': ['Inter', 'sans-serif'], 
+            'serif': ['Lora', 'serif'],
+            'display': ['Cinzel', 'serif'] 
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-background text-text-primary font-sans">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useRef, createContext, useContext } = React;
+
+    // =================================================================================
+    // --- 1. CONFIGURAÇÃO E VARIÁVEIS GLOBAIS ---
+    // =================================================================================
+    const firebaseConfig = {  
+        apiKey: "AIzaSyDaAZP19mg3Zz86zHpArOTFYA7c-OHonEU", authDomain: "ebdimwes.firebaseapp.com", projectId: "ebdimwes",
+        storageBucket: "ebdimwes.firebasestorage.app", messagingSenderId: "901637513743", appId: "1:901637513743:web:f6d91788356390e268397a"
+    };
+    let app, auth, db;
+    try { app = firebase.initializeApp(firebaseConfig); auth = firebase.auth(); db = firebase.firestore(); } catch (error) { console.error('Erro ao inicializar o Firebase:', error.message); }
+
+    const NOME_SUPERINTENDENTE = "Volnei R. Mariano";
+    const NOME_PASTOR = "Ronaldo Gomes";
+    const QUIZ_CATEGORIES = ["Antigo Testamento", "Novo Testamento", "Genealogia", "Profecias", "Parábolas", "Personagens Bíblicos", "Geral"];
+
+    // =================================================================================
+    // --- 2. CONTEXTOS E HOOKS GLOBAIS ---
+    // =================================================================================
+    const ToastContext = createContext(null);
+    const useToast = () => useContext(ToastContext);
+
+    function ToastProvider({ children }) {
+        const [toasts, setToasts] = useState([]);
+        const toast = useCallback((message, type = 'success') => {
+            const id = Date.now();
+            setToasts(prev => [...prev, { id, message, type }]);
+            setTimeout(() => { setToasts(prev => prev.filter(t => t.id !== id)); }, 5000);
+        }, []);
+        toast.success = (message) => toast(message, 'success');
+        toast.error = (message) => toast(message, 'error');
+        return (<ToastContext.Provider value={toast}>{children}<div className="toast-container">{toasts.map(t => (<div key={t.id} className={`toast toast-${t.type}`}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 mr-3"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A.75.75 0 0010 12.5a.75.75 0 00.75-.75v-.106a.25.25 0 01.244-.304l.459-2.066A.75.75 0 009.753 9H9z" clipRule="evenodd" /></svg><span>{t.message}</span></div>))}</div></ToastContext.Provider>);
+    }
+    
+    const BibleContext = createContext(null);
+    const useBible = () => useContext(BibleContext);
+
+    function BibleProvider({ children }) {
+        const bookList = [
+            { name: "Gênesis", abbrev: "gn", chapters: 50 }, { name: "Êxodo", abbrev: "ex", chapters: 40 }, { name: "Levítico", abbrev: "lv", chapters: 27 }, { name: "Números", abbrev: "nm", chapters: 36 }, { name: "Deuteronômio", abbrev: "dt", chapters: 34 }, { name: "Josué", abbrev: "js", chapters: 24 }, { name: "Juízes", abbrev: "jz", chapters: 21 }, { name: "Rute", abbrev: "rt", chapters: 4 }, { name: "1 Samuel", abbrev: "1sm", chapters: 31 }, { name: "2 Samuel", abbrev: "2sm", chapters: 24 }, { name: "1 Reis", abbrev: "1rs", chapters: 22 }, { name: "2 Reis", abbrev: "2rs", chapters: 25 }, { name: "1 Crônicas", abbrev: "1cr", chapters: 29 }, { name: "2 Crônicas", abbrev: "2cr", chapters: 36 }, { name: "Esdras", abbrev: "ed", chapters: 10 }, { name: "Neemias", abbrev: "ne", chapters: 13 }, { name: "Ester", abbrev: "et", chapters: 10 }, { name: "Jó", abbrev: "job", chapters: 42 }, { name: "Salmos", abbrev: "sl", chapters: 150 }, { name: "Provérbios", abbrev: "pv", chapters: 31 }, { name: "Eclesiastes", abbrev: "ec", chapters: 12 }, { name: "Cantares", abbrev: "ct", chapters: 8 }, { name: "Isaías", abbrev: "is", chapters: 66 }, { name: "Jeremias", abbrev: "jr", chapters: 52 }, { name: "Lamentações", abbrev: "lm", chapters: 5 }, { name: "Ezequiel", abbrev: "ez", chapters: 48 }, { name: "Daniel", abbrev: "dn", chapters: 12 }, { name: "Oséias", abbrev: "os", chapters: 14 }, { name: "Joel", abbrev: "jl", chapters: 3 }, { name: "Amós", abbrev: "am", chapters: 9 }, { name: "Obadias", abbrev: "ob", chapters: 1 }, { name: "Jonas", abbrev: "jn", chapters: 4 }, { name: "Miquéias", abbrev: "mq", chapters: 7 }, { name: "Naum", abbrev: "na", chapters: 3 }, { name: "Habacuque", abbrev: "hc", chapters: 3 }, { name: "Sofonias", abbrev: "sf", chapters: 3 }, { name: "Ageu", abbrev: "ag", chapters: 2 }, { name: "Zacarias", abbrev: "zc", chapters: 14 }, { name: "Malaquias", abbrev: "ml", chapters: 4 }, { name: "Mateus", abbrev: "mt", chapters: 28 }, { name: "Marcos", abbrev: "mc", chapters: 16 }, { name: "Lucas", abbrev: "lc", chapters: 24 }, { name: "João", abbrev: "jo", chapters: 21 }, { name: "Atos", abbrev: "atos", chapters: 28 }, { name: "Romanos", abbrev: "rm", chapters: 16 }, { name: "1 Coríntios", abbrev: "1co", chapters: 16 }, { name: "2 Coríntios", abbrev: "2co", chapters: 13 }, { name: "Gálatas", abbrev: "gl", chapters: 6 }, { name: "Efésios", abbrev: "ef", chapters: 6 }, { name: "Filipenses", abbrev: "fp", chapters: 4 }, { name: "Colossenses", abbrev: "cl", chapters: 4 }, { name: "1 Tessalonicenses", abbrev: "1ts", chapters: 5 }, { name: "2 Tessalonicenses", abbrev: "2ts", chapters: 3 }, { name: "1 Timóteo", abbrev: "1tm", chapters: 6 }, { name: "2 Timóteo", abbrev: "2tm", chapters: 4 }, { name: "Tito", abbrev: "tt", chapters: 3 }, { name: "Filemom", abbrev: "fm", chapters: 1 }, { name: "Hebreus", abbrev: "hb", chapters: 13 }, { name: "Tiago", abbrev: "tg", chapters: 5 }, { name: "1 Pedro", abbrev: "1pe", chapters: 5 }, { name: "2 Pedro", abbrev: "2pe", chapters: 3 }, { name: "1 João", abbrev: "1jo", chapters: 5 }, { name: "2 João", abbrev: "2jo", chapters: 1 }, { name: "3 João", abbrev: "3jo", chapters: 1 }, { name: "Judas", abbrev: "jd", chapters: 1 }, { name: "Apocalipse", abbrev: "ap", chapters: 22 }
+        ];
+        const [currentChapterData, setCurrentChapterData] = useState({ loading: false, reference: '', verses: [], error: null });
+        const fetchChapter = useCallback(async (bookName, chapterNum, translation = 'almeida') => {
+            setCurrentChapterData({ loading: true, reference: '', verses: [], error: null });
+            if (bookName === "3 João" && chapterNum === 1) { const data = { reference: "3 João 1", verses: [ { verse: 1, text: "O ancião ao amado Gaio, a quem eu amo em verdade." }, { verse: 2, text: "Amado, desejo que te vá bem em todas as coisas, e que tenhas saúde, assim como bem vai a tua alma." }, { verse: 3, text: "Porque muito me alegrei quando os irmãos vieram, e testificaram da tua verdade, como tu andas na verdade." }, { verse: 4, text: "Não tenho maior gozo do que este: o de ouvir que os meus filhos andam na verdade." }, { verse: 5, text: "Amado, procedes fielmente em tudo o que fazes para com os irmãos, e para com os estranhos," }, { verse: 6, text: "Que em presença da igreja testificaram do teu amor; aos quais, se conduzires como é digno para com Deus, bem farás;" }, { verse: 7, text: "Porque pelo seu Nome saíram, nada tomando dos gentios." }, { verse: 8, text: "Portanto, aos tais devemos receber, para que sejamos cooperadores da verdade." }, { verse: 9, text: "Tenho escrito à igreja; mas Diótrefes, que procura ter entre eles o primado, não nos recebe." }, { verse: 10, text: "Por isso, se eu for, trarei à memória as obras que ele faz, proferindo contra nós palavras maliciosas; e, não contente com isto, não recebe os irmãos, e impede os que querem recebê-los, e os lança fora da igreja." }, { verse: 11, text: "Amado, não sigas o mal, mas o bem. Quem faz o bem é de Deus; mas quem faz o mal não tem visto a Deus." }, { verse: 12, text: "De Demétrio todos dão testemunho, e a mesma verdade, e também nós testemunhamos; e vós bem sabeis que o nosso testemunho é verdadeiro." }, { verse: 13, text: "Tinha muito que escrever, mas não quero escrever-te com tinta e pena." }, { verse: 14, text: "Espero, porém, ver-te brevemente, e falaremos de boca a boca. Paz seja contigo. Os amigos te saúdam. Saúda os amigos pelo nome." } ] }; setTimeout(() => setCurrentChapterData({ loading: false, reference: data.reference, verses: data.verses, error: null }), 100); return; }
+            else if (bookName === "2 João" && chapterNum === 1) { const data = { reference: "2 João 1", verses: [ { verse: 1, text: "O presbítero à senhora eleita, e a seus filhos, aos quais amo na verdade, e não somente eu, mas também todos os que têm conhecido a verdade," }, { verse: 2, text: "Por amor da verdade que está em nós, e para sempre estará conosco:" }, { verse: 3, text: "Graça, misericórdia e paz, da parte de Deus Pai e da do Senhor Jesus Cristo, o Filho do Pai, seja convosco na verdade и no amor." }, { verse: 4, text: "Muito me alegro por achar que alguns de teus filhos andam na verdade, assim como temos recebido o mandamento do Pai." }, { verse: 5, text: "E agora, senhora, rogo-te, não como se escrevesse um novo mandamento, mas aquele que desde o princípio tivemos: que nos amemos uns aos outros." }, { verse: 6, text: "E o amor é este: que andemos segundo os seus mandamentos. Este é o mandamento, como já desde o princípio ouvistes, que andeis nele." }, { verse: 7, text: "Porque já muitos enganadores entraram no mundo, os quais não confessam que Jesus Cristo veio em carne. Este tal é o enganador e o anticristo." }, { verse: 8, text: "Olhai por vós mesmos, para que não percamos o que temos ganhado, antes recebamos o inteiro galardão." }, { verse: 9, text: "Todo aquele que prevarica, e não persevera na doutrina de Cristo, não tem a Deus. Quem persevera na doutrina de Cristo, esse tem tanto ao Pai como ao Filho." }, { verse: 10, text: "Se alguém vem ter convosco, e não traz esta doutrina, não o recebais em casa, nem tampouco o saudeis." }, { verse: 11, text: "Porque quem o saúda tem parte nas suas más obras." }, { verse: 12, text: "Tendo muito que vos escrever, não quis fazê-lo com papel e tinta; mas espero ir ter convosco, e falar de boca a boca, para que o nosso gozo seja cumprido." }, { verse: 13, text: "Saúdam-te os filhos de tua irmã, a eleita. Amém." } ] }; setTimeout(() => setCurrentChapterData({ loading: false, reference: data.reference, verses: data.verses, error: null }), 100); return; }
+            else if (bookName === "Judas" && chapterNum === 1) { const data = { reference: "Judas 1", verses: [ { verse: 1, text: "Judas, servo de Jesus Cristo, e irmão de Tiago, aos chamados, santificados em Deus Pai, e conservados por Jesus Cristo:" }, { verse: 2, text: "Misericórdia, e paz, e amor vos sejam multiplicados." }, { verse: 3, text: "Amados, procurando eu escrever-vos com toda a diligência acerca da salvação comum, tive por necessidade escrever-vos, e exortar-vos a batalhar pela fé que uma vez foi dada aos santos." }, { verse: 4, text: "Porque se introduziram alguns, que já antes estavam escritos para este mesmo juízo, homens ímpios, que convertem em dissolução a graça de Deus, e negam a Deus, único dominador e Senhor nosso, Jesus Cristo." }, { verse: 5, text: "Mas quero lembrar-vos, como a quem já uma vez soube isto, que, havendo o Senhor salvo um povo, tirando-o da terra do Egito, destruiu depois os que não creram;" }, { verse: 6, text: "E aos anjos que não guardaram o seu principado, mas deixaram a sua própria habitação, reservou na escuridão e em prisões eternas até ao juízo daquele grande dia;" }, { verse: 7, text: "Assim como Sodoma e Gomorra, e as cidades circunvizinhas, que, havendo-se entregue à fornicação como aqueles, e ido após outra carne, foram postas por exemplo, sofrendo a pena do fogo eterno." }, { verse: 8, text: "E, contudo, também estes, semelhantemente adormecidos, contaminam a sua carne, e rejeitam a dominação, e vituperam as dignidades." }, { verse: 9, text: "Mas o arcanjo Miguel, quando contendia com o diabo, e disputava a respeito do corpo de Moisés, não ousou pronunciar juízo de maldição contra ele; mas disse: O Senhor te repreenda." }, { verse: 10, text: "Estes, porém, dizem mal do que não sabem; e, naquilo que naturalmente conhecem, como animais irracionais se corrompem." }, { verse: 11, text: "Ai deles! porque entraram pelo caminho de Caim, e foram levados pelo engano do prêmio de Balaão, e pereceram na contradição de Coré." }, { verse: 12, text: "Estes são manchas em vossas festas de amor, banqueteando-se convosco, e apascentando-se a si mesmos sem temor; são nuvens sem água, levadas pelos ventos de uma para outra parte; são como árvores murchas, infrutíferas, duas vezes mortas, desarraigadas;" }, { verse: 13, text: "Ondas impetuosas do mar, que escumam as suas mesmas abominações; estrelas errantes, para os quais está eternamente reservada a negrura das trevas." }, { verse: 14, text: "E destes profetizou também Enoque, o sétimo depois de Adão, dizendo: Eis que é vindo o Senhor com milhares de seus santos;" }, { verse: 15, text: "Para fazer juízo contra todos e condenar dentre eles todos os ímpios, por todas as suas obras de impiedade, que impiamente cometeram, e por todas as duras palavras que ímpios pecadores disseram contra ele." }, { verse: 16, text: "Estes são murmuradores, queixosos da sua sorte, andando segundo as suas concupiscências, e cuja boca diz coisas mui arrogantes, admirando as pessoas por causa do interesse." }, { verse: 17, text: "Mas vós, amados, lembrai-vos das palavras que vos foram preditas pelos apóstolos de nosso Senhor Jesus Cristo;" }, { verse: 18, text: "Os quais vos diziam que nos últimos tempos haveria escarnecedores que andariam segundo as suas ímpias concupiscências." }, { verse: 19, text: "Estes são os que causam divisões, sensuais, que não têm o Espírito." }, { verse: 20, text: "Mas vós, amados, edificando-vos a vós mesmos sobre a vossa santíssima fé, orando no Espírito Santo," }, { verse: 21, text: "Conservai-vos a vós mesmos no amor de Deus, esperando a misericórdia de nosso Senhor Jesus Cristo para a vida eterna." }, { verse: 22, text: "E apiedai-vos de alguns, usando de discernimento;" }, { verse: 23, text: "E salvai alguns com temor, arrebatando-os do fogo, odiando até a túnica manchada da carne." }, { verse: 24, text: "Ora, àquele que é poderoso para vos guardar de tropeçar, e apresentar-vos irrepreensíveis, com alegria, perante a sua glória," }, { verse: 25, text: "Ao único Deus sábio, Salvador nosso, seja glória e majestade, domínio e poder, agora, e para todo o sempre. Amém." } ] }; setTimeout(() => setCurrentChapterData({ loading: false, reference: data.reference, verses: data.verses, error: null }), 100); return; }
+            try { const bookApiName = bookName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ /g, "+"); const response = await fetch(`https://bible-api.com/${bookApiName}+${chapterNum}?translation=${translation}`); if (!response.ok) { const errorData = await response.json(); throw new Error(errorData.error || `Não foi possível encontrar ${bookName} ${chapterNum}.`); } const data = await response.json(); setCurrentChapterData({ loading: false, reference: data.reference, verses: data.verses, error: null }); } catch (error) { console.error("Erro ao buscar capítulo da Bíblia:", error); setCurrentChapterData({ loading: false, reference: '', verses: [], error: error.message }); }
+        }, []);
+        const value = { bookList, currentChapterData, fetchChapter };
+        return ( <BibleContext.Provider value={value}>{children}</BibleContext.Provider> );
+    }
+    
+    function useUserProfile(user) {
+      const [profile, setProfile] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(null); const consistencyCheckRef = useRef(false);
+      useEffect(() => {
+        if (!user) { setLoading(false); setProfile(null); return; } setLoading(true);
+        const unsub = db.collection('usuarios').doc(user.uid).onSnapshot((doc) => { 
+          if (doc.exists) { const userData = { id: doc.id, ...doc.data() }; setProfile(userData); if (userData.tipo === 'aluno' && userData.pontuacaoTotal > 0 && !consistencyCheckRef.current) { consistencyCheckRef.current = true; (async () => { try { const respostasSnap = await db.collection('respostasQuizzes').where('alunoUid', '==', user.uid).limit(1).get(); if (respostasSnap.empty) { console.log(`Correção: Zerando pontuação do aluno ${userData.nome} (ID: ${user.uid}).`); await db.collection('usuarios').doc(user.uid).update({ pontuacaoTotal: 0 }); } } catch (e) { console.error("Erro na verificação de consistência:", e); } })(); } } else { setError('Perfil não encontrado.'); } setLoading(false); 
+        }, (err) => { setError('Erro ao carregar perfil.'); setLoading(false); });
+        return () => unsub();
+      }, [user]);
+      return { profile, loading, error };
+    }
+    const useIMask = (props) => {
+        const ref = useRef(null); const [value, setValue] = useState(props.value || ''); const [unmaskedValue, setUnmaskedValue] = useState('');
+        useEffect(() => { if (!ref.current) return; const mask = IMask(ref.current, props); mask.on('accept', () => { setValue(mask.value); setUnmaskedValue(mask.unmaskedValue); }); return () => mask.destroy(); }, [props]);
+        return { ref, value, unmaskedValue };
+    };
+
+    // =================================================================================
+    // --- 3. COMPONENTES UTILITÁRIOS E COMPARTILHADOS ---
+    // =================================================================================
+    function Spinner() { return (<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-brand-primary"></div><p className="ml-4 text-lg font-serif">Carregando...</p></div>); }
+    function InlineSpinner() { return (<div className="flex items-center justify-center p-8 w-full"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-primary"></div><p className="ml-3 text-text-secondary">Carregando dados...</p></div>); }
+    function Header({ user, onLogout, onSearch }) {
+      const [searchTerm, setSearchTerm] = useState('');
+      const handleSearch = (e) => { e.preventDefault(); if (searchTerm.trim()) { onSearch(searchTerm.trim()); } };
+      return (
+        <header className="bg-surface text-brand-primary p-4 shadow-lg fixed top-0 w-full z-40 flex items-center justify-between no-print border-b border-slate-200">
+          <div className="text-left">
+            <h1 className="font-serif font-bold text-sm sm:text-base md:text-lg">📖 EBD Interativa</h1>
+            <p className="text-sm font-sans mt-1 hidden sm:block text-text-secondary">Igreja Metodista Wesleyana da Estrada da Saudade</p>
+          </div>
+          <div className="flex items-center gap-2 sm:gap-4">
+            {onSearch && (
+              <form onSubmit={handleSearch} className="relative hidden md:block">
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Buscar na plataforma..."
+                  className="bg-slate-100 placeholder-slate-400 text-text-primary rounded-full py-2 pl-10 pr-4 w-40 md:w-64 focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" />
+                </svg>
+              </form>
+            )}
+            {onLogout && (
+              <button onClick={onLogout} title="Sair" className="text-slate-500 p-2 rounded-full hover:bg-slate-100 hover:text-brand-primary transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6"><path fillRule="evenodd" d="M7.5 3.75A1.5 1.5 0 006 5.25v13.5A1.5 1.5 0 007.5 20.25h8.25a.75.75 0 000-1.5H7.5V5.25h8.25a.75.75 0 000-1.5H7.5zM18.97 11.03a.75.75 0 000 1.06l2.25 2.25h-9.19a.75.75 0 000 1.5h9.19l-2.25 2.25a.75.75 0 101.06 1.06l3.75-3.75a.75.75 0 000-1.06l-3.75-3.75a.75.75 0 00-1.06 0z" clipRule="evenodd" /></svg>
+              </button>
+            )}
+          </div>
+        </header>
+      );
+    }
+    function Footer() { return (<footer className="fixed bottom-0 left-0 w-full bg-slate-800 text-slate-300 py-2 px-4 text-center text-xs shadow-t-lg z-40 no-print"><div><span>📍 Igreja Metodista Wesleyana Estrada da Saudade</span><span className="mx-2">•</span><span>© 2025 - Todos os direitos reservados</span></div></footer>); }
+    function ConfirmationModal({ isOpen, onClose, onConfirm, title, message }) { if (!isOpen) return null; return (<div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"><div className="bg-surface rounded-xl shadow-2xl p-6 w-full max-w-sm"><h3 className="text-xl font-bold font-serif text-brand-primary">{title}</h3><p className="mt-2 text-text-secondary">{message}</p><div className="mt-6 flex justify-end gap-3"><button onClick={onClose} className="btn btn-secondary">Cancelar</button><button onClick={onConfirm} className="btn btn-danger">Confirmar</button></div></div></div>); }
+    function KebabMenu({ children }) { const [isOpen, setIsOpen] = useState(false); const menuRef = useRef(null); useEffect(() => { const handleClickOutside = (event) => { if (menuRef.current && !menuRef.current.contains(event.target)) { setIsOpen(false); } }; document.addEventListener("mousedown", handleClickOutside); return () => document.removeEventListener("mousedown", handleClickOutside); }, []); return (<div className="relative" ref={menuRef}><button onClick={() => setIsOpen(prev => !prev)} className="p-2 rounded-full text-slate-500 hover:bg-slate-100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path d="M10 3a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM10 8.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM11.5 15.5a1.5 1.5 0 10-3 0 1.5 1.5 0 003 0z" /></svg></button>{isOpen && (<div className="absolute right-0 mt-2 w-48 bg-surface rounded-lg shadow-xl z-20 border border-slate-100"><div className="py-1" onClick={() => setIsOpen(false)}>{children}</div></div>)}</div>); }
+    function RichTextEditor({ value, onEditorChange, height = 350 }) { 
+        const editorRef = useRef(null); const [isInitialized, setIsInitialized] = useState(false);
+        useEffect(() => {
+            tinymce.init({ target: editorRef.current, height: height, menubar: false, plugins: 'lists link image wordcount', toolbar: 'undo redo | blocks | bold italic | alignleft aligncenter alignright | bullist numlist | link | removeformat', content_style: 'body { font-family:Inter,sans-serif; font-size:14px }', init_instance_callback: (editor) => { editor.setContent(value || ''); setIsInitialized(true); }, setup: (editor) => { editor.on('change', () => onEditorChange(editor.getContent())); editor.on('keyup', () => onEditorChange(editor.getContent())); }, });
+            return () => { const editor = tinymce.get(editorRef.current?.id); if (editor) { editor.remove(); } };
+        }, [height]); 
+        useEffect(() => { if (isInitialized) { const editor = tinymce.get(editorRef.current?.id); if (editor && value !== editor.getContent()) { editor.setContent(value || ''); } } }, [value, isInitialized]);
+        return <textarea ref={editorRef} />;
+    }
+    
+    // =================================================================================
+    // --- 4. COMPONENTES DE VISUALIZAÇÃO (ALUNO) ---
+    // =================================================================================
+
+    function BibliaView({ userProfile }) {
+        const { bookList, currentChapterData, fetchChapter } = useBible(); const toast = useToast();
+        const [selectedBookAbbrev, setSelectedBookAbbrev] = useState('gn'); const [selectedChapter, setSelectedChapter] = useState(1);
+        const selectedBookData = bookList.find(b => b.abbrev === selectedBookAbbrev);
+        useEffect(() => { fetchChapter('Gênesis', 1); }, []); 
+        useEffect(() => { if (currentChapterData.error) { toast.error(currentChapterData.error); } }, [currentChapterData.error, toast]);
+        const handleBookChange = (e) => { const newBookAbbrev = e.target.value; const bookData = bookList.find(b => b.abbrev === newBookAbbrev); setSelectedBookAbbrev(newBookAbbrev); setSelectedChapter(1); if (bookData) { fetchChapter(bookData.name, 1); } };
+        const handleChapterChange = (e) => { const newChapter = Number(e.target.value); setSelectedChapter(newChapter); if (selectedBookData) { fetchChapter(selectedBookData.name, newChapter); } };
+        return ( <div className="bg-surface p-6 rounded-xl shadow-lg"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-6">Bíblia Sagrada</h2> <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"> <select value={selectedBookAbbrev} onChange={handleBookChange} className="form-input">{bookList.map(book => <option key={book.abbrev} value={book.abbrev}>{book.name}</option>)}</select> <select value={selectedChapter} onChange={handleChapterChange} className="form-input">{selectedBookData && Array.from({ length: selectedBookData.chapters }, (_, i) => i + 1).map(chapNum => (<option key={chapNum} value={chapNum}>Capítulo {chapNum}</option>))}</select> </div> {currentChapterData.loading && <InlineSpinner />} {!currentChapterData.loading && currentChapterData.verses.length > 0 && ( <div className="prose max-w-none prose-p:mb-3"> <h3 className="font-serif text-2xl mb-4 border-b border-slate-200 pb-2">{currentChapterData.reference}</h3> {currentChapterData.verses.map((verse) => ( <p key={verse.verse}><sup className="font-bold text-brand-primary mr-1">{verse.verse}</sup>{verse.text}</p> ))} </div> )} {!currentChapterData.loading && currentChapterData.error && ( <div className="text-center p-6 bg-red-50 rounded-lg mt-6"><p className="font-bold text-red-700">Ocorreu um Erro</p><p className="text-red-600">{currentChapterData.error}</p></div> )} </div> );
+    }
+    
+    function AulaAccordionItem({ aula, profile }) {
+        const [isOpen, setIsOpen] = useState(false); const [conteudos, setConteudos] = useState([]); const [loading, setLoading] = useState(false); const [respostaQuiz, setRespostaQuiz] = useState(null); const [loadingResposta, setLoadingResposta] = useState(true); const toast = useToast();
+        const fetchConteudos = useCallback(async () => { if (conteudos.length > 0) return; setLoading(true); try { const snapshot = await db.collection('aulas').doc(aula.id).collection('conteudos').orderBy('order').get(); setConteudos(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); } catch (error) { toast.error("Erro ao carregar conteúdo."); } finally { setLoading(false); } }, [aula.id, conteudos.length, toast]);
+        const fetchRespostaQuiz = useCallback(() => { if (!profile?.id || !aula.id) { setLoadingResposta(false); return; } setLoadingResposta(true); const docId = `${profile.id}_${aula.id}`; const unsub = db.collection('respostasQuizzes').doc(docId).onSnapshot(doc => { setRespostaQuiz(doc.exists ? doc.data() : null); setLoadingResposta(false); }, err => { setLoadingResposta(false); }); return unsub; }, [aula.id, profile?.id]);
+        useEffect(() => { let unsub; if (isOpen) { fetchConteudos(); unsub = fetchRespostaQuiz(); } return () => { if (unsub) unsub(); }; }, [isOpen, fetchConteudos, fetchRespostaQuiz]);
+        const toggleOpen = () => setIsOpen(prev => !prev);
+        const renderContentBlock = (block) => { switch (block.type) { case 'texto': return <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: block.content }} />; case 'link': return <p><a href={block.content.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-bold">🔗 {block.content.displayText || block.content.url}</a></p>; case 'imagem': return <img src={block.content.url} alt={block.content.altText || 'Imagem da aula'} className="max-w-full rounded-lg my-4 shadow-md" />; case 'versiculo': return <blockquote className="border-l-4 border-accent bg-amber-50 p-4 my-4 italic text-amber-900"><div dangerouslySetInnerHTML={{ __html: block.content }} /></blockquote>; default: return <p className="text-red-500">Tipo desconhecido.</p>; } };
+        return ( <div className="border-b border-slate-200 last:border-b-0"> <button onClick={toggleOpen} className="w-full text-left p-4 flex justify-between items-center hover:bg-slate-50 transition-colors"> <span className="font-semibold text-lg text-brand-primary">{aula.titulo}</span> <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={`w-5 h-5 transition-transform text-slate-400 ${isOpen ? 'rotate-180' : ''}`}><path fillRule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" /></svg> </button> {isOpen && ( <div className="bg-slate-50/50"> <div className="p-4 sm:p-6"> {loading && <InlineSpinner />} {!loading && conteudos.length === 0 && <p className="text-text-secondary text-center">Nenhum conteúdo para esta aula.</p>} {!loading && conteudos.length > 0 && <div className="space-y-6">{conteudos.map(block => <div key={block.id}>{renderContentBlock(block)}</div>)}</div>} </div> <div className="border-t border-slate-200 p-4 sm:p-6"> <h3 className="text-xl font-serif font-bold text-brand-primary mb-4">Quiz da Aula</h3> {loadingResposta ? <InlineSpinner /> : ( respostaQuiz ? <div className="p-6 bg-green-50 text-center rounded-lg border-l-4 border-green-500"><p className="font-bold text-green-800">Quiz completo!</p><p className="text-2xl text-accent font-bold mt-2">Sua pontuação: {respostaQuiz.pontuacaoObtida}</p></div> : <QuizView aula={aula} userProfile={profile} onQuizComplete={fetchRespostaQuiz} /> )} </div> </div> )} </div> );
+    }
+    
+    function ComentariosView({ licaoId, userProfile }) {
+      const [comentarios, setComentarios] = useState([]); const [newComentario, setNewComentario] = useState(""); const [replyingTo, setReplyingTo] = useState(null); const [editingComment, setEditingComment] = useState({ id: null, text: '' }); const [deleteModal, setDeleteModal] = useState({ isOpen: false, id: null }); const [loading, setLoading] = useState(true); const [isSaving, setIsSaving] = useState(false); const toast = useToast();
+      useEffect(() => { if (!licaoId) return; const unsub = db.collection('comentarios').where('licaoId', '==', licaoId).orderBy('createdAt', 'asc').onSnapshot(snapshot => { const allComments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), replies: [] })); const commentsMap = new Map(); allComments.forEach(comment => commentsMap.set(comment.id, comment)); const topLevelComments = []; allComments.forEach(comment => { if (comment.parentId && commentsMap.has(comment.parentId)) { commentsMap.get(comment.parentId).replies.push(comment); } else { topLevelComments.push(comment); } }); setComentarios(topLevelComments); setLoading(false); }, error => { toast.error("Erro ao carregar comentários."); setLoading(false); }); return () => unsub(); }, [licaoId]);
+      const handleSave = async (text, parentId = null) => { if (text.trim() === "") { toast.error("Comentário não pode ser vazio."); return; } setIsSaving(true); try { await db.collection('comentarios').add({ licaoId, texto: text, parentId, autorId: userProfile.id, autorNome: userProfile.nome, autorTipo: userProfile.tipo, createdAt: firebase.firestore.FieldValue.serverTimestamp(), }); if (parentId) setReplyingTo(null); else setNewComentario(""); toast.success("Comentário publicado!"); } catch (error) { toast.error("Não foi possível publicar seu comentário."); } finally { setIsSaving(false); } };
+      const handleUpdate = async () => { if (editingComment.text.trim() === "") { toast.error("Comentário não pode ser vazio."); return; } setIsSaving(true); try { await db.collection('comentarios').doc(editingComment.id).update({ texto: editingComment.text }); setEditingComment({ id: null, text: '' }); toast.success("Comentário atualizado!"); } catch (error) { toast.error("Erro ao atualizar o comentário."); } finally { setIsSaving(false); } };
+      const confirmDelete = async () => { if (!deleteModal.id) return; setIsSaving(true); const commentIdToDelete = deleteModal.id; try { const repliesSnapshot = await db.collection('comentarios').where('parentId', '==', commentIdToDelete).get(); const batch = db.batch(); repliesSnapshot.forEach(doc => { batch.delete(doc.ref); }); const parentCommentRef = db.collection('comentarios').doc(commentIdToDelete); batch.delete(parentCommentRef); await batch.commit(); toast.success("Comentário e respostas excluídos!"); } catch (error) { toast.error("Erro ao excluir o comentário."); } finally { setIsSaving(false); setDeleteModal({ isOpen: false, id: null }); } };
+      const Comment = ({ comentario, depth = 0 }) => { const isEditing = editingComment.id === comentario.id; const canModify = userProfile && (userProfile.id === comentario.autorId || userProfile.tipo === 'professor'); const MAX_REPLY_DEPTH = 2; return ( <div className="flex gap-3 sm:gap-4"> <div className={`flex flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full items-center justify-center text-white font-bold text-lg ${comentario.autorTipo === 'professor' ? 'bg-brand-primary' : 'bg-accent'}`}>{comentario.autorNome ? comentario.autorNome.charAt(0) : '?'}</div> <div className="flex-1 min-w-0"> <div className="bg-surface p-4 rounded-xl shadow-sm border border-slate-100"> <div className="flex justify-between items-start"> <div className="min-w-0"> <p className={`font-bold truncate ${comentario.autorTipo === 'professor' ? 'text-brand-primary' : 'text-amber-700'}`}>{comentario.autorNome || 'Anônimo'}</p> <p className="text-xs text-text-secondary">{comentario.createdAt && comentario.createdAt.toDate ? new Date(comentario.createdAt.toDate()).toLocaleString('pt-BR') : ''}</p> </div> {canModify && !isEditing && ( <KebabMenu> <a href="#" onClick={(e) => { e.preventDefault(); setEditingComment({ id: comentario.id, text: comentario.texto }); }} className="block px-4 py-2 text-sm text-gray-700 hover:bg-slate-100">Editar</a> <a href="#" onClick={(e) => { e.preventDefault(); setDeleteModal({ isOpen: true, id: comentario.id }); }} className="block px-4 py-2 text-sm text-red-700 hover:bg-slate-100">Excluir</a> </KebabMenu> )} </div> {isEditing ? ( <div className="mt-2"> <textarea value={editingComment.text} onChange={(e) => setEditingComment(prev => ({ ...prev, text: e.target.value }))} rows="3" className="form-input" disabled={isSaving}></textarea> <div className="flex justify-end gap-2 mt-2"> <button onClick={() => setEditingComment({ id: null, text: '' })} className="btn btn-secondary !py-1 !px-3 !text-xs" disabled={isSaving}>Cancelar</button> <button onClick={handleUpdate} className="btn btn-accent !py-1 !px-3 !text-xs" disabled={isSaving}>{isSaving ? 'Salvando...' : 'Salvar'}</button> </div> </div> ) : ( <> <p className="mt-2 text-text-primary whitespace-pre-wrap break-words">{comentario.texto}</p> <div className="text-right mt-2"><button onClick={() => setReplyingTo(comentario.id)} className="text-xs font-bold text-brand-primary hover:underline">Responder</button></div> </> )} </div> {replyingTo === comentario.id && (<ReplyForm isSaving={isSaving} onSave={(replyText) => handleSave(replyText, comentario.id)} onCancel={() => setReplyingTo(null)} /> )} {comentario.replies && comentario.replies.length > 0 && ( <div className={`mt-4 space-y-4 ${depth < MAX_REPLY_DEPTH ? 'pl-2 sm:pl-4 border-l-2 border-slate-200' : 'pt-4 border-t border-slate-200'}`}> {comentario.replies.map(reply => <Comment key={reply.id} comentario={reply} depth={depth + 1} />)} </div> )} </div> </div> )};
+      const ReplyForm = ({ onSave, onCancel, isSaving }) => { const [text, setText] = useState(''); return ( <div className="mt-3 p-3 bg-slate-50 rounded-lg border border-slate-200"> <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Sua resposta..." rows="2" className="form-input" disabled={isSaving}></textarea> <div className="flex justify-end gap-2 mt-2"> <button onClick={onCancel} className="btn btn-secondary !py-1 !px-3 !text-xs" disabled={isSaving}>Cancelar</button> <button onClick={() => onSave(text)} className="btn btn-accent !py-1 !px-3 !text-xs" disabled={isSaving}>{isSaving ? 'Enviando...' : 'Enviar'}</button> </div> </div> ); };
+      if (loading) return <InlineSpinner />;
+      return ( <div className="mt-12 border-t border-slate-200 pt-8"> <ConfirmationModal isOpen={deleteModal.isOpen} onClose={() => setDeleteModal({isOpen: false, id: null})} onConfirm={confirmDelete} title="Excluir Comentário" message="Tem certeza que deseja excluir este comentário e todas as suas respostas?" /> <h2 className="text-2xl font-serif font-bold text-brand-primary mb-6">Comentários e Discussão</h2> <div className="bg-surface p-4 rounded-xl shadow-sm border border-slate-100 mb-6"> <h3 className="font-bold mb-2">Deixe um comentário</h3> <form onSubmit={(e) => { e.preventDefault(); handleSave(newComentario); }}> <textarea value={newComentario} onChange={(e) => setNewComentario(e.target.value)} placeholder="Participe da discussão..." className="form-input" rows="3" disabled={isSaving}></textarea> <div className="text-right mt-2"><button type="submit" disabled={isSaving} className="btn btn-primary w-full sm:w-auto">{isSaving ? "Publicando..." : "Publicar Comentário"}</button></div> </form> </div> <div className="space-y-6">{comentarios.length === 0 ? <p className="text-text-secondary text-center py-6 bg-slate-50 rounded-lg">Ainda não há comentários. Seja o primeiro a participar!</p> : comentarios.map(comentario => <Comment key={comentario.id} comentario={comentario} depth={0} />)}</div> </div> );
+    }
+    
+    function LicaoCard({ licao, onSelect, status, isEligibleForCertificate, onViewCertificate }) { return ( <div className="bg-surface rounded-xl shadow-md hover:shadow-xl transition-shadow border border-slate-100 flex flex-col justify-between h-full"> <div className="p-5 flex-grow" onClick={() => onSelect(licao)} style={{ cursor: 'pointer' }}> <div className="flex justify-between items-start mb-2"> <h3 className="font-serif font-bold text-lg text-brand-primary flex-1 pr-2">{licao.titulo}</h3> {status === 'concluido' && <span className="text-xs font-bold bg-green-100 text-green-800 py-1 px-2 rounded-full flex-shrink-0">✓ Concluído</span>} {status === 'pendente' && <span className="text-xs font-bold bg-yellow-100 text-yellow-800 py-1 px-2 rounded-full flex-shrink-0">Pendente</span>} </div> <p className="text-sm text-text-secondary">Data: {new Date(licao.data + 'T00:00:00').toLocaleDateString('pt-BR')}</p> <p className="text-sm text-text-secondary mt-2 line-clamp-2">{licao.tema}</p> </div> <div className="bg-slate-50 p-3 rounded-b-xl flex justify-end items-center gap-4 border-t border-slate-100"> {isEligibleForCertificate && (<button onClick={() => onViewCertificate(licao)} className="btn btn-accent !py-1 !px-3 !text-xs">🏆 Ver Certificado</button>)} <span onClick={() => onSelect(licao)} className="font-bold text-sm text-brand-primary hover:underline cursor-pointer">Ver Lição →</span> </div> </div> ); }
+
+    function QuizView({ aula, userProfile, onQuizComplete }) {
+        const [quiz, setQuiz] = useState(null);
+        const [loading, setLoading] = useState(true);
+        const [respostas, setRespostas] = useState({});
+        const [passoAtual, setPassoAtual] = useState(0);
+        const [viewState, setViewState] = useState('playing'); // 'playing', 'finished', 'reviewing'
+        const [resultado, setResultado] = useState({ acertos: 0, total: 0, pontuacao: 0, respostasFinais: [] });
+        const [isSaving, setIsSaving] = useState(false);
+        const toast = useToast();
+
+        useEffect(() => {
+            const quizRef = db.collection('aulas').doc(aula.id).collection('quizzes').doc('main');
+            quizRef.get().then(doc => {
+                if (doc.exists) setQuiz(doc.data());
+                setLoading(false);
+            }).catch(() => setLoading(false));
+        }, [aula.id]);
+
+        const handleResponder = (perguntaIndex, resposta) => {
+            setRespostas(prev => ({ ...prev, [perguntaIndex]: resposta }));
+        };
+
+        const handleProximo = () => {
+            if (respostas[passoAtual] === undefined) {
+                toast.error("Por favor, selecione uma resposta.");
+                return;
+            }
+            if (passoAtual < quiz.perguntas.length - 1) {
+                setPassoAtual(prev => prev + 1);
+            }
+        };
+
+        const handleFinalizarQuiz = async () => {
+            if (respostas[passoAtual] === undefined) {
+                toast.error("Por favor, selecione uma resposta.");
+                return;
+            }
+            setIsSaving(true);
+            let acertos = 0;
+            let pontuacao = 0;
+            const respostasFinais = quiz.perguntas.map((p, i) => {
+                const acertou = respostas[i] === p.respostaCorreta;
+                if (acertou) {
+                    acertos++;
+                    pontuacao += p.pontos || 10;
+                }
+                return { pergunta: p.pergunta, respostaDada: respostas[i], respostaCorreta: p.respostaCorreta, acertou, opcoes: p.opcoes };
+            });
+
+            const pontuacaoAntiga = userProfile.pontuacaoTotal || 0;
+            const pontuacaoNova = pontuacaoAntiga + pontuacao;
+
+            try {
+                await db.runTransaction(async (transaction) => {
+                    const userRef = db.collection('usuarios').doc(userProfile.id);
+                    const respostaRef = db.collection('respostasQuizzes').doc(`${userProfile.id}_${aula.id}`);
+                    transaction.set(respostaRef, { alunoUid: userProfile.id, licaoId: aula.licaoId, aulaId: aula.id, respostas: respostasFinais, acertos: acertos, totalPerguntas: quiz.perguntas.length, pontuacaoObtida: pontuacao, dataConclusao: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+                    transaction.update(userRef, { pontuacaoTotal: firebase.firestore.FieldValue.increment(pontuacao) });
+                });
+
+                const conquistasSnap = await db.collection('conquistas').orderBy('pontos_necessarios').get();
+                conquistasSnap.docs.forEach(doc => {
+                    const conq = doc.data();
+                    if (pontuacaoAntiga < conq.pontos_necessarios && pontuacaoNova >= conq.pontos_necessarios) {
+                        toast.success(`🌟 Conquista Desbloqueada: ${conq.nome}!`);
+                    }
+                });
+
+                setResultado({ acertos, total: quiz.perguntas.length, pontuacao, respostasFinais });
+                setViewState('finished');
+                toast.success("Quiz finalizado com sucesso!");
+                if (onQuizComplete) onQuizComplete();
+            } catch (e) {
+                toast.error("Erro ao salvar o resultado do quiz.");
+                console.error("Erro ao finalizar quiz: ", e);
+            } finally {
+                setIsSaving(false);
+            }
+        };
+
+        if (loading) return <InlineSpinner />;
+        if (!quiz || !quiz.perguntas || quiz.perguntas.length === 0) return <div className="text-center p-6 bg-slate-100 rounded-lg"><p className="text-text-secondary">Quiz não disponível para esta aula.</p></div>;
+
+        if (viewState === 'finished') {
+            return (
+                <div className="text-center p-8 bg-green-50 rounded-lg border-l-4 border-green-500">
+                    <p className="text-2xl font-bold text-green-800">🎉 Quiz Concluído! 🎉</p>
+                    <p className="text-lg mt-2">Você acertou {resultado.acertos} de {resultado.total} perguntas.</p>
+                    <p className="text-4xl font-bold text-accent mt-4">+{resultado.pontuacao} pontos</p>
+                    <button onClick={() => setViewState('reviewing')} className="mt-6 btn btn-primary">
+                        Revisar Respostas
+                    </button>
+                </div>
+            );
+        }
+
+        if (viewState === 'reviewing') {
+            return (
+                <div className="border p-6 rounded-lg bg-white shadow-sm">
+                    <h3 className="text-2xl font-serif font-bold text-brand-primary mb-6">Gabarito do Quiz</h3>
+                    <div className="space-y-6">
+                        {resultado.respostasFinais.map((res, index) => (
+                            <div key={index} className="border-b border-slate-200 pb-4">
+                                <p className="font-bold mb-2">Questão {index + 1}: <span className="font-normal">{res.pergunta}</span></p>
+                                <div className="space-y-2">
+                                    {res.opcoes.map((opcao, oIndex) => {
+                                        const isCorrect = opcao === res.respostaCorreta;
+                                        const isSelected = opcao === res.respostaDada;
+                                        let optionClass = 'bg-slate-100 border-slate-200';
+                                        if (isCorrect) optionClass = 'option-correct';
+                                        if (isSelected && !isCorrect) optionClass = 'option-incorrect';
+                                        
+                                        return (
+                                            <div key={oIndex} className={`flex items-center gap-3 p-3 rounded-lg border-2 ${optionClass}`}>
+                                                {isSelected && (res.acertou ? <span className="text-green-600 font-bold">✓</span> : <span className="text-red-600 font-bold">✗</span>)}
+                                                {!isSelected && isCorrect && <span className="text-green-600 font-bold">✓</span>}
+                                                <span className="flex-1">{opcao}</span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                <p className="text-sm mt-3 text-text-secondary">Sua resposta: <span className="font-bold">{res.respostaDada}</span></p>
+                                {!res.acertou && <p className="text-sm text-green-700">Resposta correta: <span className="font-bold">{res.respostaCorreta}</span></p>}
+                            </div>
+                        ))}
+                    </div>
+                    <button onClick={() => setViewState('finished')} className="mt-8 btn btn-primary">
+                        Voltar ao Resultado
+                    </button>
+                </div>
+            );
+        }
+        
+        const perguntaAtual = quiz.perguntas[passoAtual];
+        if (!perguntaAtual) {
+            return <div className="text-center p-6 bg-red-100 rounded-lg"><p className="text-red-700">Erro: Pergunta não encontrada.</p></div>;
+        }
+
+        return (
+            <div className="border border-slate-200 p-6 rounded-lg bg-white shadow-sm">
+                <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-bold font-serif text-brand-primary">Pergunta {passoAtual + 1} de {quiz.perguntas.length}</h3>
+                    <span className="text-sm font-bold text-amber-800 bg-amber-100 py-1 px-3 rounded-full">{perguntaAtual.pontos || 10} pts</span>
+                </div>
+                <p className="text-lg mb-6">{perguntaAtual.pergunta}</p>
+                <div className="space-y-3 mb-6">
+                    {(perguntaAtual.opcoes || []).map((opcao, index) => (
+                        <button
+                            key={index}
+                            onClick={() => handleResponder(passoAtual, opcao)}
+                            className={`w-full text-left p-4 border-2 rounded-lg transition-all text-base ${respostas[passoAtual] === opcao ? 'bg-amber-100 border-accent font-bold' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}`}
+                        >
+                            {opcao}
+                        </button>
+                    ))}
+                </div>
+                <div className="flex justify-end">
+                    {passoAtual < quiz.perguntas.length - 1 ? (
+                        <button onClick={handleProximo} className="btn btn-primary">Próxima</button>
+                    ) : (
+                        <button onClick={handleFinalizarQuiz} disabled={isSaving} className="btn bg-green-600 text-white hover:bg-green-700">
+                            {isSaving ? 'Salvando...' : 'Finalizar Quiz'}
+                        </button>
+                    )}
+                </div>
+            </div>
+        );
+    }
+    
+    function RankingQuizPublico() {
+        const [ranking, setRanking] = useState([]); const [loading, setLoading] = useState(true); const toast = useToast();
+        useEffect(() => {
+            const unsub = db.collection('resultadosQuizPublico').orderBy('ultimaPontuacao', 'desc').limit(3).onSnapshot(snapshot => {
+                    setRanking(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); setLoading(false);
+                }, err => {
+                    toast.error("Não foi possível carregar o ranking."); console.error("Erro ao carregar ranking público:", err); setLoading(false);
+                });
+            return () => unsub();
+        }, []);
+        const getMedal = (index) => { if (index === 0) return '🥇'; if (index === 1) return '🥈'; if (index === 2) return '🥉'; return null; };
+        if (loading) return <InlineSpinner />;
+        return ( <div className="bg-surface p-6 rounded-xl shadow-lg"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4 text-center">🏆 Hall da Fama - Desafio Bíblico 🏆</h2> {ranking.length === 0 ? ( <p className="text-center text-text-secondary mt-6">Ninguém respondeu ao quiz ainda. Seja o primeiro!</p> ) : ( <ul className="space-y-4"> {ranking.map((player, index) => ( <li key={player.id} className={`flex items-center p-4 rounded-lg shadow-sm ${index === 0 ? 'bg-amber-100 border-2 border-accent' : 'bg-slate-50'}`}> <div className="text-4xl font-bold mr-4">{getMedal(index)}</div> <div className="flex-grow"> <p className="font-bold text-lg text-text-primary">{player.nomeUsuario}</p> </div> <div className="text-2xl font-bold text-accent">{player.ultimaPontuacao} pts</div> </li> ))} </ul> )} </div> );
+    }
+    
+    function QuizPublicoView({ userProfile, onBack }) {
+        const [quizState, setQuizState] = useState('category_selection');
+        const [perguntas, setPerguntas] = useState([]);
+        const [respostas, setRespostas] = useState({});
+        const [passoAtual, setPassoAtual] = useState(0);
+        const [resultado, setResultado] = useState({ acertos: 0, total: 0 });
+        const [isSaving, setIsSaving] = useState(false);
+        const [feedback, setFeedback] = useState(null);
+        const toast = useToast();
+
+        const startQuiz = useCallback(async (category) => {
+            setQuizState('loading');
+            const QUIZ_ID = 'conhecimentosGerais';
+            let query = db.collection('quizzesPublicos').doc(QUIZ_ID).collection('perguntas');
+            if (category !== 'Todas') {
+                query = query.where('categoria', '==', category);
+            }
+            try {
+                const snapshot = await query.get();
+                if (snapshot.empty) {
+                    toast.error(`Nenhuma pergunta encontrada para a categoria "${category}".`);
+                    setQuizState('category_selection');
+                    return;
+                }
+                const fetchedPerguntas = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                setPerguntas(fetchedPerguntas.sort(() => 0.5 - Math.random()));
+                setQuizState('playing');
+            } catch(err) {
+                toast.error("Não foi possível carregar o quiz.");
+                setQuizState('category_selection');
+            }
+        }, []);
+
+        const handleResponder = (perguntaIndex, resposta) => { setRespostas(prev => ({...prev, [perguntaIndex]: resposta})); };
+        
+        const showFeedback = () => {
+            if (respostas[passoAtual] === undefined) { toast.error("Por favor, selecione uma resposta."); return; }
+            const perguntaAtual = perguntas[passoAtual];
+            const respostaUsuario = respostas[passoAtual];
+            const isCorrect = respostaUsuario === perguntaAtual.respostaCorreta;
+            setFeedback({
+                wasCorrect: isCorrect,
+                correctAnswer: perguntaAtual.respostaCorreta,
+                reference: perguntaAtual.referencia
+            });
+        };
+
+        const handleContinue = () => {
+            setFeedback(null);
+            if (passoAtual < perguntas.length - 1) {
+                setPassoAtual(prev => prev + 1);
+            } else {
+                finalizarQuiz();
+            }
+        };
+        
+        const finalizarQuiz = async () => {
+            setIsSaving(true);
+            let acertos = 0;
+            perguntas.forEach((p, i) => { if (respostas[i] === p.respostaCorreta) { acertos++; } });
+            const pontuacao = acertos;
+            setResultado({ acertos, total: perguntas.length });
+            try {
+                const resultadoRef = db.collection('resultadosQuizPublico').doc(userProfile.id);
+                const historicoRef = resultadoRef.collection('historico').doc();
+                const batch = db.batch();
+                batch.set(resultadoRef, { ultimaPontuacao: pontuacao, nomeUsuario: userProfile.nome }, { merge: true });
+                batch.set(historicoRef, { pontuacao: pontuacao, totalPerguntas: perguntas.length, data: firebase.firestore.FieldValue.serverTimestamp() });
+                await batch.commit();
+                toast.success("Quiz finalizado! Seu resultado foi salvo.");
+                setQuizState('finished');
+            } catch (e) { toast.error("Erro ao salvar o resultado do quiz."); console.error("Erro ao salvar quiz público:", e); } 
+            finally { setIsSaving(false); }
+        };
+
+        if (quizState === 'loading') return <InlineSpinner />;
+        
+        if (quizState === 'category_selection') {
+            return (
+                <div className="bg-surface p-6 rounded-xl shadow-lg">
+                    <h2 className="text-3xl font-serif font-bold text-brand-primary mb-2 text-center">Desafio Bíblico</h2>
+                    <p className="text-text-secondary text-center mb-8">Escolha uma categoria para começar ou teste seus conhecimentos em todas!</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <button onClick={() => startQuiz('Todas')} className="p-6 bg-brand-primary text-white font-bold rounded-lg text-lg hover:opacity-90 transition-opacity">🎲 Desafio Aleatório</button>
+                        {QUIZ_CATEGORIES.map(cat => (
+                            <button key={cat} onClick={() => startQuiz(cat)} className="p-6 bg-slate-100 text-brand-primary font-bold rounded-lg text-lg hover:bg-slate-200 transition-colors">{cat}</button>
+                        ))}
+                    </div>
+                     <div className="text-center mt-8">
+                        <button onClick={onBack} className="text-text-secondary hover:underline">Voltar ao Início</button>
+                    </div>
+                </div>
+            );
+        }
+        
+        if (quizState === 'finished') {
+            return ( <div className="bg-surface p-6 rounded-xl shadow-lg space-y-8"> <div className="text-center"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4">Quiz Concluído!</h2> <p className="text-2xl">Você acertou <span className="font-bold text-accent">{resultado.acertos}</span> de <span className="font-bold text-accent">{resultado.total}</span> perguntas.</p> <p className="text-lg mt-2 text-text-secondary">Parabéns pelo seu esforço!</p> <button onClick={onBack} className="mt-8 btn btn-primary">Voltar ao Início</button> </div> <div className="border-t border-slate-200 pt-8"> <RankingQuizPublico /> </div> </div> );
+        }
+        
+        if (quizState === 'playing') {
+            if (perguntas.length === 0) return <InlineSpinner />;
+            const perguntaAtual = perguntas[passoAtual];
+            if (!perguntaAtual) { return <p>Erro ao carregar pergunta.</p>}
+            return ( <div className="bg-surface p-6 rounded-xl shadow-lg"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-2">Desafio Bíblico</h2> <div className="flex justify-between items-center mb-6"> <h3 className="text-lg font-bold text-text-secondary">Pergunta {passoAtual + 1} de {perguntas.length}</h3> </div> <p className="text-xl mb-6">{perguntaAtual.enunciado}</p> <div className="space-y-3 mb-6"> {perguntaAtual.opcoes.map((opcao, index) => { let optionClass = 'bg-slate-50 border-slate-200 hover:bg-slate-100'; if (feedback) { if (opcao === feedback.correctAnswer) { optionClass = 'option-correct'; } else if (opcao === respostas[passoAtual]) { optionClass = 'option-incorrect'; } } else if (respostas[passoAtual] === opcao) { optionClass = 'option-selected'; } return (<button key={index} onClick={() => handleResponder(passoAtual, opcao)} disabled={!!feedback} className={`w-full text-left p-4 border-2 rounded-lg transition-all text-lg ${optionClass}`}>{opcao}</button>); })} </div> {feedback && ( <div className="mt-6 p-4 rounded-lg bg-amber-50 border-l-4 border-accent"> {feedback.wasCorrect ? <h3 className="font-bold text-green-700">✅ Você acertou!</h3> : <h3 className="font-bold text-red-700">❌ Resposta Incorreta</h3>} {!feedback.wasCorrect && <p className="mt-2">A resposta correta é: <strong>{feedback.correctAnswer}</strong></p>} {feedback.reference && <p className="mt-2">Confira a referência: <strong>{feedback.reference}</strong></p>} </div> )} <div className="flex justify-between items-center mt-6"> <button onClick={onBack} className="text-text-secondary hover:underline">Sair do Quiz</button> {feedback ? ( <button onClick={handleContinue} className="btn btn-primary">Continuar</button> ) : ( <button onClick={showFeedback} disabled={isSaving} className="btn bg-green-600 text-white hover:bg-green-700">Verificar Resposta</button> )} </div> </div> );
+        }
+    }
+    
+    function HubLicoes({ licoes, profile, onSelectLicao, onViewCertificate, onStartQuizPublico }) {
+        const [filtro, setFiltro] = useState('');
+        const [mostrarTodas, setMostrarTodas] = useState(false);
+        const [avisos, setAvisos] = useState([]);
+        const [loading, setLoading] = useState(true);
+        const [eligibilityData, setEligibilityData] = useState({ respostas: new Map(), presencas: new Set(), aulas: [] });
+        const [conquistasDef, setConquistasDef] = useState([]);
+
+        useEffect(() => {
+            const fetchData = async () => {
+                setLoading(true);
+                if (!profile?.id) { setLoading(false); return; }
+                try {
+                    const [respSnap, presencaSnap, aulasSnap, avisosSnap, conquistasSnap] = await Promise.all([
+                        db.collection('respostasQuizzes').where('alunoUid', '==', profile.id).get(),
+                        db.collection('presenca').where('alunoId', '==', profile.id).get(),
+                        db.collection('aulas').get(),
+                        db.collection('avisos').orderBy('createdAt', 'desc').limit(3).get(),
+                        db.collection('conquistas').orderBy('pontos_necessarios').get()
+                    ]);
+                    const respMap = new Map();
+                    respSnap.forEach(doc => respMap.set(doc.data().aulaId, doc.data()));
+                    const presencaSet = new Set(presencaSnap.docs.map(d => d.data().aulaId));
+                    const aulasData = aulasSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    setEligibilityData({ respostas: respMap, presencas: presencaSet, aulas: aulasData });
+                    setAvisos(avisosSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+                    setConquistasDef(conquistasSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+                } catch (error) {
+                    console.error("Erro ao buscar dados:", error);
+                } finally {
+                    setLoading(false);
+                }
+            };
+            fetchData();
+        }, [profile.id]);
+
+        const checkEligibility = useCallback((licaoId) => {
+            const aulasDaLicao = eligibilityData.aulas.filter(a => a.licaoId === licaoId);
+            if (aulasDaLicao.length === 0) return false;
+            const todasAulasComPresenca = aulasDaLicao.every(a => eligibilityData.presencas.has(a.id));
+            if (!todasAulasComPresenca) return false;
+            const todosQuizzesAprovados = aulasDaLicao.every(a => {
+                const resp = eligibilityData.respostas.get(a.id);
+                return resp && (resp.acertos / resp.totalPerguntas) * 100 >= 80;
+            });
+            return todosQuizzesAprovados;
+        }, [eligibilityData]);
+        
+        const handleViewCertificate = (licao) => { onViewCertificate({ aluno: profile, licao }); };
+
+        if (loading) return <InlineSpinner />;
+        
+        const licoesFiltradas = (licoes || []).filter(l => (l.titulo.toLowerCase().includes(filtro.toLowerCase())) || (l.tema.toLowerCase().includes(filtro.toLowerCase())));
+        const getNivelUsuario = (pontos) => {
+            if (pontos > 1000) return "Mestre da Palavra";
+            if (pontos > 500) return "Discípulo Avançado";
+            if (pontos > 200) return "Estudioso Dedicado";
+            return "Iniciante";
+        };
+        const nivel = getNivelUsuario(profile.pontuacaoTotal || 0);
+        
+        const getLicaoConcluida = (licaoId) => {
+            const aulasDaLicao = eligibilityData.aulas.filter(a => a.licaoId === licaoId);
+            if (aulasDaLicao.length === 0) return false;
+            return aulasDaLicao.every(a => eligibilityData.respostas.has(a.id));
+        };
+
+        const getProgressoConquista = () => {
+            const pontosAtuais = profile.pontuacaoTotal || 0;
+            const proximaConquista = conquistasDef.find(c => c.pontos_necessarios > pontosAtuais);
+            if (!proximaConquista) {
+                return { hasNext: false };
+            }
+            const conquistaAnterior = [...conquistasDef].reverse().find(c => c.pontos_necessarios <= pontosAtuais);
+            const pontosMetaAnterior = conquistaAnterior ? conquistaAnterior.pontos_necessarios : 0;
+            const pontosMetaProxima = proximaConquista.pontos_necessarios;
+            const progresso = ((pontosAtuais - pontosMetaAnterior) / (pontosMetaProxima - pontosMetaAnterior)) * 100;
+            return {
+                hasNext: true,
+                proxima: proximaConquista,
+                progresso: Math.min(progresso, 100),
+                pontosAtuais,
+                pontosMeta: pontosMetaProxima
+            };
+        };
+
+        const progressoData = getProgressoConquista();
+
+        return (
+            <div className="space-y-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div className="lg:col-span-2 space-y-8">
+                        <div className="bg-surface p-6 rounded-xl shadow-lg border border-slate-100">
+                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6">
+                                <div className="flex-1">
+                                    <p className="text-sm text-text-secondary">Bem-vindo(a) de volta,</p>
+                                    <h2 className="text-2xl font-serif font-bold text-brand-primary">{profile.nome}</h2>
+                                    <p className="text-sm font-semibold text-accent mt-1">{nivel}</p>
+                                </div>
+                                <div className="text-left sm:text-right mt-4 sm:mt-0">
+                                    <p className="text-sm text-text-secondary">Sua Pontuação</p>
+                                    <p className="text-4xl font-bold text-brand-primary">{profile.pontuacaoTotal || 0}</p>
+                                </div>
+                            </div>
+                            {progressoData.hasNext && (
+                                <div className="border-t border-slate-200 pt-4">
+                                    <div className="flex justify-between items-center mb-1">
+                                        <h3 className="text-sm font-bold text-text-secondary">Próxima Conquista: {progressoData.proxima.nome} {progressoData.proxima.icone}</h3>
+                                        <p className="text-sm font-bold text-accent">{progressoData.pontosAtuais} / {progressoData.pontosMeta} pts</p>
+                                    </div>
+                                    <div className="w-full bg-slate-200 rounded-full h-4 overflow-hidden">
+                                        <div className="bg-accent h-4 rounded-full transition-all duration-500" style={{ width: `${progressoData.progresso}%` }}></div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        <div className="bg-surface p-6 rounded-xl shadow-lg border border-slate-100">
+                             <div className="flex flex-col sm:flex-row justify-between items-center mb-6">
+                                <h2 className="text-2xl font-serif font-bold text-brand-primary mb-4 sm:mb-0">Lições Disponíveis</h2>
+                                <input type="text" placeholder="🔎 Filtrar lições..." value={filtro} onChange={e => setFiltro(e.target.value)} className="form-input w-full sm:w-72" />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {(mostrarTodas ? licoesFiltradas : licoesFiltradas.slice(0, 4)).map(licao => (
+                                    <LicaoCard key={licao.id} licao={licao} onSelect={onSelectLicao} status={getLicaoConcluida(licao.id) ? 'concluido' : 'pendente'} isEligibleForCertificate={checkEligibility(licao.id)} onViewCertificate={handleViewCertificate} />
+                                ))}
+                            </div>
+                            {licoesFiltradas.length === 0 && <p className="text-center text-text-secondary mt-6">Nenhuma lição encontrada com este filtro.</p>}
+                            {!mostrarTodas && licoesFiltradas.length > 4 && (
+                                <div className="text-center mt-8">
+                                    <button onClick={() => setMostrarTodas(true)} className="btn btn-primary"> Mostrar Todas as Lições </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                    <div className="space-y-8">
+                        <div className="bg-gradient-to-br from-brand-primary to-indigo-800 p-6 rounded-xl shadow-lg text-white">
+                            <h2 className="text-2xl font-serif font-bold mb-2">Desafio Bíblico</h2>
+                            <p className="opacity-80 mb-4">Teste seus conhecimentos gerais sobre a Bíblia com nosso quiz rápido.</p>
+                            <button onClick={onStartQuizPublico} className="btn btn-accent w-full">Começar Desafio!</button>
+                        </div>
+                        {avisos.length > 0 && ( 
+                          <div className="bg-surface p-6 rounded-xl shadow-lg border border-slate-100"> 
+                            <h2 className="text-2xl font-serif font-bold text-brand-primary mb-4">📢 Avisos Importantes</h2> 
+                            <div className="space-y-4"> {avisos.map(aviso => ( 
+                              <div key={aviso.id} className="border-t border-slate-200 pt-3 first:border-t-0 first:pt-0"> 
+                                <h3 className="font-bold">{aviso.titulo}</h3> 
+                                <p className="text-text-secondary whitespace-pre-wrap text-sm">{aviso.conteudo}</p> 
+                                {aviso.imageUrl && ( <img src={aviso.imageUrl} alt={aviso.titulo} className="mt-3 rounded-lg w-full shadow-sm" /> )} 
+                              </div> 
+                            ))} </div> 
+                          </div> 
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+    
+    function MeusCertificadosView({ licoes, profile, onViewCertificate }) {
+        const [loading, setLoading] = useState(true); const [eligibleLicoes, setEligibleLicoes] = useState([]);
+        useEffect(() => {
+            const fetchData = async () => { if (!profile?.id) { setLoading(false); return; } try { const [respSnap, presencaSnap, aulasSnap] = await Promise.all([ db.collection('respostasQuizzes').where('alunoUid', '==', profile.id).get(), db.collection('presenca').where('alunoId', '==', profile.id).get(), db.collection('aulas').get() ]); const respostas = new Map(respSnap.docs.map(doc => [doc.data().aulaId, doc.data()])); const presencas = new Set(presencaSnap.docs.map(d => d.data().aulaId)); const aulas = aulasSnap.docs.map(d => ({id: d.id, ...d.data()})); const aptoLicoes = licoes.filter(licao => { const aulasDaLicao = aulas.filter(a => a.licaoId === licao.id); if (aulasDaLicao.length === 0) return false; const presencaOk = aulasDaLicao.every(a => presencas.has(a.id)); if (!presencaOk) return false; return aulasDaLicao.every(a => { const resp = respostas.get(a.id); return resp && (resp.acertos / resp.totalPerguntas) * 100 >= 80; }); }); setEligibleLicoes(aptoLicoes); } catch (error) { console.error("Erro ao buscar certificados:", error); } finally { setLoading(false); } };
+            fetchData();
+        }, [profile.id, licoes]);
+        if (loading) return <InlineSpinner />;
+        return ( <div className="bg-surface p-6 rounded-xl shadow-lg"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4">Meus Certificados</h2> <p className="text-text-secondary mb-6">Aqui estão os certificados que você já conquistou. Parabéns pela dedicação!</p> {eligibleLicoes.length === 0 ? ( <p className="text-center text-text-secondary mt-6 p-4 bg-slate-50 rounded-lg">Você ainda não possui certificados. Continue estudando para conquistá-los!</p> ) : ( <div className="space-y-4"> {eligibleLicoes.map(licao => ( <div key={licao.id} className="border border-slate-200 p-4 rounded-lg flex flex-col sm:flex-row justify-between items-center bg-background"> <div className="mb-3 sm:mb-0 text-center sm:text-left"><p className="font-bold text-lg">{licao.titulo}</p><p className="text-sm text-green-600 font-semibold">Concluído com sucesso!</p></div> <button onClick={() => onViewCertificate({ aluno: profile, licao })} className="btn bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">Visualizar Certificado</button> </div> ))} </div> )} </div> );
+    }
+    
+    function RankingView() {
+        const [ranking, setRanking] = useState([]); const [loading, setLoading] = useState(true);
+        useEffect(() => { const unsub = db.collection('usuarios').orderBy('pontuacaoTotal', 'desc').limit(10).onSnapshot(snapshot => { setRanking(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); setLoading(false); }); return () => unsub(); }, []);
+        if (loading) return <InlineSpinner />;
+        const getMedal = (index) => { if(index === 0) return '🥇'; if(index === 1) return '🥈'; if(index === 2) return '🥉'; return <span className="text-text-secondary w-6 text-center font-semibold">{index + 1}</span>; }
+        return ( <div className="bg-surface p-6 rounded-xl shadow-lg"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4">Ranking Geral (Lições)</h2> <p className="text-text-secondary mb-6">Veja os 10 alunos mais dedicados nas lições da EBD!</p> {ranking.length === 0 ? (<p>O ranking está vazio.</p>) : ( <ul className="space-y-3"> {ranking.map((aluno, index) => ( <li key={aluno.id} className={`flex items-center p-3 rounded-lg ${index < 3 ? 'bg-amber-50 border-l-4 border-accent' : 'bg-slate-50'}`}> <div className="text-xl font-bold mr-4">{getMedal(index)}</div> <div className="flex-grow"> <p className="font-bold text-text-primary">{aluno.nome}</p> <p className="text-sm text-text-secondary">{aluno.tipo}</p> </div> <div className="text-lg font-bold text-accent">{aluno.pontuacaoTotal || 0} pts</div> </li> ))} </ul> )} </div> );
+    }
+
+    function PainelConquistas({ userProfile }) {
+      const [conquistasDef, setConquistasDef] = useState([]); const [loading, setLoading] = useState(true);
+      useEffect(() => { const fetchConquistas = async () => { try { const snapshot = await db.collection('conquistas').orderBy('pontos_necessarios').get(); setConquistasDef(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); } catch (e) { console.error("Coleção 'conquistas' não encontrada.", e); } finally { setLoading(false); } }; fetchConquistas(); }, []);
+      if (loading) return <InlineSpinner />; if (conquistasDef.length === 0) return ( <div className="bg-surface p-6 rounded-xl shadow-lg text-center"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4">Minhas Conquistas</h2> <p>Painel de conquistas não configurado.</p> </div> );
+      return ( <div className="bg-surface p-6 rounded-xl shadow-lg"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4">Minhas Conquistas</h2> <p className="text-text-secondary mb-6">Continue estudando para desbloquear todas as medalhas!</p> <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6"> {conquistasDef.map(conq => { const isUnlocked = (userProfile.pontuacaoTotal || 0) >= conq.pontos_necessarios; return ( <div key={conq.id} title={conq.descricao} className={`text-center p-4 rounded-lg border-2 transition-all duration-300 ${isUnlocked ? 'border-accent bg-amber-50 badge-unlocked' : 'border-slate-300 bg-slate-100 opacity-60'}`}> <div className="text-5xl mb-2">{isUnlocked ? conq.icone : '🔒'}</div> <h3 className="font-bold text-sm text-text-primary">{conq.nome}</h3> <p className="text-xs text-text-secondary">{isUnlocked ? "Desbloqueado!" : `Requer ${conq.pontos_necessarios} pts`}</p> </div> ); })} </div> </div> );
+    }
+    
+    function AnotacoesPessoais({ licaoId, userId }) { 
+      const [nota, setNota] = useState(''); const [loading, setLoading] = useState(true); const [isSaving, setIsSaving] = useState(false); const toast = useToast(); const docId = `${userId}_${licaoId}`;
+      useEffect(() => { const unsub = db.collection('anotacoes').doc(docId).onSnapshot(doc => { if (doc.exists) { setNota(doc.data().texto); } setLoading(false); }); return () => unsub(); }, [docId]);
+      const handleSave = async () => { setIsSaving(true); try { await db.collection('anotacoes').doc(docId).set({ texto: nota, userId: userId, licaoId: licaoId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); toast.success("Anotação salva com sucesso!"); } catch(e) { toast.error("Erro ao salvar anotação."); } finally { setIsSaving(false); } };
+      if (loading) return <InlineSpinner />;
+      return ( <div className="mt-12 border-t border-slate-200 pt-8"> <h3 className="text-2xl font-serif font-bold text-brand-primary mb-2">Minhas Anotações Pessoais</h3> <p className="text-text-secondary mb-4">Suas anotações são privadas e visíveis apenas para você.</p> <textarea value={nota} onChange={e => setNota(e.target.value)} rows="6" placeholder="Escreva aqui seus pensamentos, dúvidas e aprendizados..." className="form-input"></textarea> <div className="text-right mt-3"> <button onClick={handleSave} disabled={isSaving} className="btn btn-accent"> {isSaving ? 'Salvando...' : 'Salvar Anotação'} </button> </div> </div> );
+    }
+
+    function PainelDesempenho({ profile, licoes }) {
+        const [respostas, setRespostas] = useState([]); const [loading, setLoading] = useState(true);
+        useEffect(() => { const fetchDesempenho = async () => { setLoading(true); try { const respSnap = await db.collection('respostasQuizzes').where('alunoUid', '==', profile.id).get(); const licoesMap = new Map(licoes.map(l => [l.id, l])); const data = respSnap.docs.map(doc => { const respData = doc.data(); const licaoInfo = licoesMap.get(respData.licaoId); return { ...respData, licao: licaoInfo }; }); setRespostas(data); } catch (e) { console.error("Erro ao buscar desempenho:", e); } finally { setLoading(false); } }; if (profile && licoes.length > 0) { fetchDesempenho(); } else if (profile) { setLoading(false); } }, [profile, licoes]);
+        if (loading) return <InlineSpinner />;
+        const totalPontos = profile.pontuacaoTotal || 0; const quizzesConcluidos = respostas.length; const totalAcertos = respostas.reduce((sum, r) => sum + r.acertos, 0); const totalPerguntas = respostas.reduce((sum, r) => sum + r.totalPerguntas, 0); const mediaAcertos = totalPerguntas > 0 ? ((totalAcertos / totalPerguntas) * 100).toFixed(1) : 0;
+        return ( <div className="bg-surface p-6 rounded-xl shadow-lg space-y-8"> <div> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4">Meu Desempenho</h2> <p className="text-text-secondary mb-6">Acompanhe seu progresso ao longo das lições.</p> </div> <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center"> <div className="bg-slate-50 p-6 rounded-lg border border-slate-100"><p className="text-4xl font-bold text-brand-primary">{totalPontos}</p><p className="text-text-secondary font-semibold mt-1">Pontos Totais</p></div> <div className="bg-slate-50 p-6 rounded-lg border border-slate-100"><p className="text-4xl font-bold text-brand-primary">{quizzesConcluidos}</p><p className="text-text-secondary font-semibold mt-1">Quizzes Concluídos</p></div> <div className="bg-slate-50 p-6 rounded-lg border border-slate-100"><p className="text-4xl font-bold text-brand-primary">{mediaAcertos}%</p><p className="text-text-secondary font-semibold mt-1">Média de Acertos</p></div> </div> <div> <h3 className="text-2xl font-serif font-bold text-brand-primary mb-4 border-t border-slate-200 pt-8">Histórico de Quizzes</h3> {respostas.length === 0 ? <p className="text-center text-text-secondary mt-6 p-4 bg-slate-50 rounded-lg">Nenhum quiz respondido ainda.</p> : ( <div className="space-y-4"> {respostas.sort((a,b) => b.dataConclusao.seconds - a.dataConclusao.seconds).map(resp => ( <div key={resp.licaoId} className="border border-slate-200 p-4 rounded-lg flex justify-between items-center bg-background"><div><p className="font-bold">{resp.licao?.titulo || "Lição não encontrada"}</p><p className="text-sm text-text-secondary">Em: {new Date(resp.dataConclusao.toDate()).toLocaleDateString('pt-BR')}</p></div><div className="text-right"><p className="font-bold text-lg text-accent">+{resp.pontuacaoObtida} pts</p><p className="text-sm text-text-secondary">{resp.acertos}/{resp.totalPerguntas} acertos</p></div></div> ))} </div> )} </div> </div> );
+    }
+    
+    // =================================================================================
+    // --- 5. PAINEL DO ALUNO ---
+    // =================================================================================
+    function AlunoDashboard({ user, profile, onNavigate }) {
+      const [licoes, setLicoes] = useState([]); const [isLoading, setIsLoading] = useState(true);
+      const [activeTab, setActiveTab] = useState('licoes');
+      const [viewState, setViewState] = useState({ view: 'hub' }); 
+
+      useEffect(() => { const unsub = db.collection('licoes').orderBy('data', 'desc').onSnapshot(snap => { setLicoes(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setIsLoading(false); }, error => { setIsLoading(false); }); return () => unsub(); }, []);
+      
+      const handleSelectLicao = (licao) => { setViewState({ view: 'licaoDetail', data: licao }); };
+      const handleViewCertificate = (data) => { setViewState({ view: 'certificado', data: data }); };
+      const handleStartQuizPublico = () => { setViewState({ view: 'quizPublico' }); };
+      const handleBackToHub = () => { setViewState({ view: 'hub' }); setActiveTab('licoes'); };
+      
+      useEffect(() => { if (onNavigate) { if (onNavigate.type === 'licao') { handleSelectLicao(onNavigate.data); } } }, [onNavigate]);
+
+      if (isLoading) { return <Spinner />; }
+
+      if (viewState.view === 'licaoDetail') { return ( <div className="container mx-auto px-4 sm:px-6 relative"> <LicaoDetailView licao={viewState.data} profile={profile} onBack={handleBackToHub} /> </div> ); }
+      if (viewState.view === 'certificado') { return ( <div className="container mx-auto px-4 sm:px-6 relative"> <CertificadoView data={viewState.data} onBack={handleBackToHub} /> </div> ); }
+      if (viewState.view === 'quizPublico') { return ( <div className="container mx-auto px-4 sm:px-6 relative"> <QuizPublicoView userProfile={profile} onBack={handleBackToHub} /> </div> ); }
+      
+      const tabs = [
+          { key: 'licoes', label: 'Início' },
+          { key: 'rankingQuiz', label: 'Ranking Quiz' },
+          { key: 'biblia', label: 'Bíblia' },
+          { key: 'certificados', label: 'Meus Certificados' },
+          { key: 'rankingLicoes', label: 'Ranking Lições' },
+          { key: 'conquistas', label: 'Minhas Conquistas' },
+          { key: 'desempenho', label: 'Meu Desempenho' },
+      ];
+
+      return (
+        <div className="container mx-auto px-4 sm:px-6 relative">
+            <div className="mb-8 no-print">
+                <div className="flex flex-wrap justify-center sm:justify-start gap-2 sm:gap-4 border-b border-slate-200">
+                    {tabs.map(tab => (
+                        <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`font-semibold text-base text-slate-600 hover:text-brand-primary tab-button ${activeTab === tab.key ? 'active' : ''}`}>{tab.label}</button>
+                    ))}
+                </div>
+            </div>
+            <div className="transition-opacity duration-300">
+                {activeTab === 'licoes' && <HubLicoes licoes={licoes} profile={profile} onSelectLicao={handleSelectLicao} onViewCertificate={handleViewCertificate} onStartQuizPublico={handleStartQuizPublico} />}
+                {activeTab === 'rankingQuiz' && <RankingQuizPublico />}
+                {activeTab === 'biblia' && <BibliaView userProfile={profile} />}
+                {activeTab === 'certificados' && <MeusCertificadosView licoes={licoes} profile={profile} onViewCertificate={handleViewCertificate} />}
+                {activeTab === 'rankingLicoes' && <RankingView />}
+                {activeTab === 'conquistas' && <PainelConquistas userProfile={profile} />}
+                {activeTab === 'desempenho' && <PainelDesempenho profile={profile} licoes={licoes} />}
+            </div>
+        </div>
+      );
+    }
+
+    // =================================================================================
+    // --- 6. FERRAMENTAS DO PROFESSOR ---
+    // =================================================================================
+    
+    const NOVAS_PERGUNTAS = [
+      // Categoria: Profecias (Originais + Novas)
+      { enunciado: 'Qual profeta anunciou o nascimento virginal do Messias?', opcoes: ['Isaías', 'Jeremias', 'Ezequiel'], respostaCorreta: 'Isaías', categoria: 'Profecias', referencia: 'Isaías 7:14' },
+      { enunciado: 'Quem profetizou o sofrimento do servo do Senhor, que levaria as dores da humanidade?', opcoes: ['Isaías', 'Daniel', 'Zacarias'], respostaCorreta: 'Isaías', categoria: 'Profecias', referencia: 'Isaías 53:4-5' },
+      { enunciado: 'Qual profeta teve uma visão dos ossos secos revivendo?', opcoes: ['Ezequiel', 'Jeremias', 'Daniel'], respostaCorreta: 'Ezequiel', categoria: 'Profecias', referencia: 'Ezequiel 37:1-14' },
+      { enunciado: 'Quem profetizou a queda de Babilônia?', opcoes: ['Isaías', 'Jeremias', 'Daniel'], respostaCorreta: 'Jeremias', categoria: 'Profecias', referencia: 'Jeremias 51:24-26' },
+      { enunciado: 'Qual profeta anunciou que o Messias seria chamado “Príncipe da Paz”?', opcoes: ['Isaías', 'Miquéias', 'Zacarias'], respostaCorreta: 'Isaías', categoria: 'Profecias', referencia: 'Isaías 9:6' },
+      { enunciado: 'Quem profetizou que Jesus entraria em Jerusalém montado em um jumento?', opcoes: ['Zacarias', 'Isaías', 'Jeremias'], respostaCorreta: 'Zacarias', categoria: 'Profecias', referencia: 'Zacarias 9:9' },
+      { enunciado: 'Qual profeta viu a visão das quatro bestas que representam reinos mundiais?', opcoes: ['Daniel', 'Ezequiel', 'Joel'], respostaCorreta: 'Daniel', categoria: 'Profecias', referencia: 'Daniel 7:1-8' },
+      { enunciado: 'Quem profetizou que o Messias seria traído por 30 moedas de prata?', opcoes: ['Zacarias', 'Jeremias', 'Isaías'], respostaCorreta: 'Zacarias', categoria: 'Profecias', referencia: 'Zacarias 11:12-13' },
+      { enunciado: 'Qual profeta falou sobre o novo pacto escrito no coração dos homens?', opcoes: ['Jeremias', 'Isaías', 'Ezequiel'], respostaCorreta: 'Jeremias', categoria: 'Profecias', referencia: 'Jeremias 31:31-34' },
+      { enunciado: 'Quem profetizou sobre o profeta como Moisés que Deus levantaria?', opcoes: ['Deuteronômio (Moisés)', 'Isaías', 'Jeremias'], respostaCorreta: 'Deuteronômio (Moisés)', categoria: 'Profecias', referencia: 'Deuteronômio 18:15' },
+      { enunciado: 'Quem profetizou a vinda do Espírito Santo?', opcoes: ['Joel', 'Isaías', 'Ezequiel'], respostaCorreta: 'Joel', categoria: 'Profecias', referencia: 'Joel 2:28-29' },
+      { enunciado: 'Quem profetizou que o Messias seria um “Ramo” da raiz de Jessé?', opcoes: ['Isaías', 'Miquéias', 'Zacarias'], respostaCorreta: 'Isaías', categoria: 'Profecias', referencia: 'Isaías 11:1' },
+      { enunciado: 'Qual profeta disse que Deus enviaria um mensageiro para preparar o caminho do Senhor?', opcoes: ['Malaquias', 'Isaías', 'Zacarias'], respostaCorreta: 'Malaquias', categoria: 'Profecias', referencia: 'Malaquias 3:1' },
+      { enunciado: 'Quem profetizou que o Messias ressuscitaria?', opcoes: ['Salmos (Davi)', 'Isaías', 'Jeremias'], respostaCorreta: 'Salmos (Davi)', categoria: 'Profecias', referencia: 'Salmo 16:10' },
+      { enunciado: 'Qual profeta previu que o Messias libertaria os cativos?', opcoes: ['Isaías', 'Jeremias', 'Miquéias'], respostaCorreta: 'Isaías', categoria: 'Profecias', referencia: 'Isaías 61:1' },
+
+      // Categoria: Parábolas (Originais + Novas)
+      { enunciado: 'Na Parábola do Bom Samaritano, quem foi o único que ajudou o homem ferido na estrada?', opcoes: ['O samaritano', 'O sacerdote', 'O levita'], respostaCorreta: 'O samaritano', categoria: 'Parábolas', referencia: 'Lucas 10:33' },
+      { enunciado: 'Qual parábola ensina sobre o perdão e a alegria de Deus quando um pecador se arrepende?', opcoes: ['A Parábola do Semeador', 'A Parábola do Filho Pródigo', 'A Parábola dos Talentos'], respostaCorreta: 'A Parábola do Filho Pródigo', categoria: 'Parábolas', referencia: 'Lucas 15:11-32' },
+      { enunciado: 'Na Parábola do Semeador, o que a semente que caiu em boa terra representa?', opcoes: ['Pessoas que ouvem, entendem e produzem frutos.', 'Pessoas que ouvem a palavra e a esquecem.', 'Pessoas que ouvem, mas as preocupações as sufocam.'], respostaCorreta: 'Pessoas que ouvem, entendem e produzem frutos.', categoria: 'Parábolas', referencia: 'Mateus 13:8' },
+      { enunciado: 'Na parábola do Filho Pródigo, o que o filho mais novo fez com a herança?', opcoes: ['Gastou tudo em uma vida dissoluta', 'Investiu sabiamente', 'Doou aos pobres'], respostaCorreta: 'Gastou tudo em uma vida dissoluta', categoria: 'Parábolas', referencia: 'Lucas 15:13' },
+      { enunciado: 'Na parábola da Ovelha Perdida, quantas ovelhas o pastor tinha?', opcoes: ['100', '50', '200'], respostaCorreta: '100', categoria: 'Parábolas', referencia: 'Lucas 15:4' },
+      { enunciado: 'Na parábola das Dez Virgens, quantas estavam preparadas com óleo?', opcoes: ['5', '10', '7'], respostaCorreta: '5', categoria: 'Parábolas', referencia: 'Mateus 25:1-4' },
+      { enunciado: 'Na parábola do Rico e Lázaro, onde o rico sofreu após a morte?', opcoes: ['No Hades', 'No céu', 'Na terra'], respostaCorreta: 'No Hades', categoria: 'Parábolas', referencia: 'Lucas 16:23' },
+      { enunciado: 'Na parábola do Trigo e do Joio, quem é o joio?', opcoes: ['Os filhos do diabo', 'Os justos', 'Os anjos'], respostaCorreta: 'Os filhos do diabo', categoria: 'Parábolas', referencia: 'Mateus 13:38-39' },
+      { enunciado: 'Na parábola do Servo Fiel e do Servo Mau, o que o servo fiel fez?', opcoes: ['Cuidou bem dos bens do senhor', 'Negligenciou suas responsabilidades', 'Fugiu da tarefa'], respostaCorreta: 'Cuidou bem dos bens do senhor', categoria: 'Parábolas', referencia: 'Mateus 24:45-46' },
+      { enunciado: 'Na parábola do Grão de Mostarda, o que ele representa?', opcoes: ['O Reino dos Céus, que começa pequeno e cresce muito', 'Uma árvore frutífera', 'A fé dos discípulos'], respostaCorreta: 'O Reino dos Céus, que começa pequeno e cresce muito', categoria: 'Parábolas', referencia: 'Mateus 13:31-32' },
+      { enunciado: 'Na parábola do Joio, quando o joio será separado do trigo?', opcoes: ['Na colheita, no fim dos tempos', 'Imediatamente após o plantio', 'No início da primavera'], respostaCorreta: 'Na colheita, no fim dos tempos', categoria: 'Parábolas', referencia: 'Mateus 13:30' },
+      { enunciado: 'Na parábola do Banquete de Casamento, o que aconteceu com aqueles convidados que recusaram o convite?', opcoes: ['Foram substituídos por outros convidados', 'Foram punidos com morte imediata', 'Continuaram no banquete sem pagar'], respostaCorreta: 'Foram substituídos por outros convidados', categoria: 'Parábolas', referencia: 'Mateus 22:8-10' },
+      { enunciado: 'Na parábola do Credor Incompassivo, quanto dinheiro o credor perdoou ao seu servo?', opcoes: ['Dez mil talentos', 'Cem denários', 'Mil moedas'], respostaCorreta: 'Dez mil talentos', categoria: 'Parábolas', referencia: 'Mateus 18:24' },
+      { enunciado: 'Na parábola do Fariseu e do Publicano, quem voltou para casa justificado diante de Deus?', opcoes: ['O publicano', 'O fariseu', 'Ambos'], respostaCorreta: 'O publicano', categoria: 'Parábolas', referencia: 'Lucas 18:14' },
+      { enunciado: 'Na parábola da Pérola de Grande Valor, o que fez o negociante ao encontrar a pérola?', opcoes: ['Vendeu tudo o que tinha para comprá-la', 'Guardou-a e não fez nada', 'Perdeu a pérola'], respostaCorreta: 'Vendeu tudo o que tinha para comprá-la', categoria: 'Parábolas', referencia: 'Mateus 13:45-46' },
+      { enunciado: 'Na parábola dos Talentos, o que aconteceu com o servo que enterrou seu talento?', opcoes: ['Foi repreendido e perdeu o talento', 'Foi elogiado pelo cuidado', 'Recebeu mais talentos'], respostaCorreta: 'Foi repreendido e perdeu o talento', categoria: 'Parábolas', referencia: 'Mateus 25:24-26' },
+      { enunciado: 'Na parábola do Tesouro Escondido, o que o homem fez ao encontrar o tesouro?', opcoes: ['Vendeu tudo e comprou o campo', 'Enterrou tudo de novo, mas feliz', 'Dividiu o tesouro com amigos'], respostaCorreta: 'Vendeu tudo e comprou o campo', categoria: 'Parábolas', referencia: 'Mateus 13:44' },
+
+      // Categoria: Personagens Bíblicos (Originais + Novas)
+      { enunciado: 'Quem foi o jovem pastor de ovelhas que derrotou o gigante Golias com uma funda e uma pedra?', opcoes: ['Davi', 'Sansão', 'Gideão'], respostaCorreta: 'Davi', categoria: 'Personagens Bíblicos', referencia: '1 Samuel 17' },
+      { enunciado: 'Qual rainha judia arriscou sua vida ao se apresentar perante o rei Assuero para salvar seu povo da destruição?', opcoes: ['Ester', 'Rute', 'Débora'], respostaCorreta: 'Ester', categoria: 'Personagens Bíblicos', referencia: 'Livro de Ester' },
+      { enunciado: 'Qual apóstolo, anteriormente conhecido como Saulo, teve um encontro com Jesus a caminho de Damasco e se tornou um dos maiores missionários?', opcoes: ['Paulo', 'Pedro', 'João'], respostaCorreta: 'Paulo', categoria: 'Personagens Bíblicos', referencia: 'Atos 9' },
+      { enunciado: 'Quem foi o primeiro homem criado por Deus?', opcoes: ['Adão', 'Noé', 'Abraão'], respostaCorreta: 'Adão', categoria: 'Personagens Bíblicos', referencia: 'Gênesis 2:7' },
+      { enunciado: 'Quem construiu a arca para escapar do dilúvio?', opcoes: ['Noé', 'Moisés', 'José'], respostaCorreta: 'Noé', categoria: 'Personagens Bíblicos', referencia: 'Gênesis 6:14' },
+      { enunciado: 'Quem foi vendido por seus irmãos e tornou-se governador no Egito?', opcoes: ['José', 'Esaú', 'Jacó'], respostaCorreta: 'José', categoria: 'Personagens Bíblicos', referencia: 'Gênesis 37:28' },
+      { enunciado: 'Quem liderou o povo de Israel na saída do Egito?', opcoes: ['Moisés', 'Josué', 'Arão'], respostaCorreta: 'Moisés', categoria: 'Personagens Bíblicos', referencia: 'Êxodo 3:10' },
+      { enunciado: 'Quem foi o primeiro rei de Israel?', opcoes: ['Saul', 'Davi', 'Salomão'], respostaCorreta: 'Saul', categoria: 'Personagens Bíblicos', referencia: '1 Samuel 10:1' },
+      { enunciado: 'Quem foi o sábio rei conhecido por sua sabedoria e construiu o templo em Jerusalém?', opcoes: ['Salomão', 'Davi', 'Ezequias'], respostaCorreta: 'Salomão', categoria: 'Personagens Bíblicos', referencia: '1 Reis 3:12; 1 Reis 6:1' },
+      { enunciado: 'Quem foi o profeta que desafiou os profetas de Baal no Monte Carmelo?', opcoes: ['Elias', 'Eliseu', 'Isaías'], respostaCorreta: 'Elias', categoria: 'Personagens Bíblicos', referencia: '1 Reis 18:36-39' },
+      { enunciado: 'Quem foi o profeta que foi engolido por um grande peixe?', opcoes: ['Jonas', 'Daniel', 'Ezequiel'], respostaCorreta: 'Jonas', categoria: 'Personagens Bíblicos', referencia: 'Jonas 1:17' },
+      { enunciado: 'Quem foi o juiz que teve cabelo longo e perdeu sua força quando cortado?', opcoes: ['Sansão', 'Gideão', 'Jefté'], respostaCorreta: 'Sansão', categoria: 'Personagens Bíblicos', referencia: 'Juízes 16:17-19' },
+      { enunciado: 'Quem foi o discípulo que negou Jesus três vezes?', opcoes: ['Pedro', 'João', 'Tiago'], respostaCorreta: 'Pedro', categoria: 'Personagens Bíblicos', referencia: 'Mateus 26:69-75' },
+      { enunciado: 'Quem batizou Jesus no rio Jordão?', opcoes: ['João Batista', 'Pedro', 'Tiago'], respostaCorreta: 'João Batista', categoria: 'Personagens Bíblicos', referencia: 'Mateus 3:13-17' },
+      { enunciado: 'Quem foi o traidor que entregou Jesus por 30 moedas de prata?', opcoes: ['Judas Iscariotes', 'Pedro', 'Tomé'], respostaCorreta: 'Judas Iscariotes', categoria: 'Personagens Bíblicos', referencia: 'Mateus 26:14-16' },
+      { enunciado: 'Quem foi o primeiro mártir cristão?', opcoes: ['Estêvão', 'Tiago', 'Barnabé'], respostaCorreta: 'Estêvão', categoria: 'Personagens Bíblicos', referencia: 'Atos 7:54-60' }
+    ];
+    
+    function GerenciamentoQuizPublico({ onBack }) {
+    const [perguntas, setPerguntas] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [currentPergunta, setCurrentPergunta] = useState({ enunciado: '', opcoes: ['', '', ''], respostaCorreta: '', categoria: 'Geral', referencia: '' });
+    const [isEditing, setIsEditing] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [deleteModal, setDeleteModal] = useState({ isOpen: false, id: null });
+    const toast = useToast();
+    
+    const QUIZ_ID = 'conhecimentosGerais';
+    const publicQuizRef = db.collection('quizzesPublicos').doc(QUIZ_ID).collection('perguntas');
+
+    useEffect(() => {
+        setLoading(true);
+        const unsub = publicQuizRef.orderBy('enunciado').onSnapshot(snapshot => {
+            setPerguntas(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+            setLoading(false);
+        }, error => {
+            toast.error("Erro ao carregar as perguntas do quiz.");
+            console.error("Erro no listener do GerenciamentoQuizPublico: ", error);
+            setLoading(false);
+        });
+        return () => unsub();
+    }, []);
+
+    const resetForm = () => {
+        setCurrentPergunta({ enunciado: '', opcoes: ['', '', ''], respostaCorreta: '', categoria: 'Geral', referencia: '' });
+        setIsEditing(false);
+    };
+
+    const handleSave = async (e) => {
+        e.preventDefault();
+        if (!currentPergunta.enunciado || currentPergunta.opcoes.some(o => !o.trim()) || !currentPergunta.respostaCorreta) {
+            toast.error("Preencha todos os campos e selecione a resposta correta.");
+            return;
+        }
+        setIsSaving(true);
+        try {
+            if (isEditing) {
+                const { id, ...dataToUpdate } = currentPergunta;
+                await publicQuizRef.doc(id).update(dataToUpdate);
+                toast.success("Pergunta atualizada com sucesso!");
+            } else {
+                await publicQuizRef.add(currentPergunta);
+                toast.success("Pergunta adicionada com sucesso!");
+            }
+            resetForm();
+        } catch (error) {
+            toast.error("Erro ao salvar a pergunta.");
+            console.error("Firebase save error:", error);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const confirmDelete = async () => {
+        if (deleteModal.id) {
+            try {
+                await publicQuizRef.doc(deleteModal.id).delete();
+                toast.success("Pergunta excluída com sucesso.");
+            } catch (error) {
+                toast.error("Erro ao excluir pergunta.");
+            } finally {
+                setDeleteModal({ isOpen: false, id: null });
+            }
+        }
+    };
+
+    const handleEdit = (pergunta) => {
+        setCurrentPergunta(pergunta);
+        setIsEditing(true);
+        window.scrollTo(0, 0);
+    };
+
+    return (
+        <div>
+            <ConfirmationModal isOpen={deleteModal.isOpen} onClose={() => setDeleteModal({ isOpen: false, id: null })} onConfirm={confirmDelete} title="Excluir Pergunta" message="Tem certeza que deseja excluir esta pergunta do Quiz Público?" />
+            <button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar para o Painel</button>
+            <div className="bg-surface p-6 rounded-xl shadow-lg mb-8">
+                <h2 className="text-2xl font-serif font-bold text-brand-primary mb-4">{isEditing ? 'Editar Pergunta' : 'Nova Pergunta para o Quiz Público'}</h2>
+                <form onSubmit={handleSave} className="space-y-4">
+                    <div>
+                        <label className="block text-sm font-bold text-text-secondary mb-1">Enunciado da Pergunta</label>
+                        <textarea value={currentPergunta.enunciado} onChange={e => setCurrentPergunta(p => ({ ...p, enunciado: e.target.value }))} className="form-input" rows="2" required />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label className="block text-sm font-bold text-text-secondary mb-1">Categoria</label>
+                            <select value={currentPergunta.categoria} onChange={e => setCurrentPergunta(p => ({ ...p, categoria: e.target.value }))} className="form-input">
+                                {QUIZ_CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                            </select>
+                        </div>
+                        <div className="md:col-span-2">
+                            <label className="block text-sm font-bold text-text-secondary mb-1">Referência Bíblica (Ex: João 3:16)</label>
+                            <input type="text" value={currentPergunta.referencia} onChange={e => setCurrentPergunta(p => ({ ...p, referencia: e.target.value }))} className="form-input" />
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {[0, 1, 2].map(index => (
+                            <div key={index}>
+                                <label className="block text-sm font-bold text-text-secondary mb-1">Opção {index + 1}</label>
+                                <input type="text" value={currentPergunta.opcoes[index]} onChange={e => { const newOpcoes = [...currentPergunta.opcoes]; newOpcoes[index] = e.target.value; setCurrentPergunta(p => ({ ...p, opcoes: newOpcoes })); }} className="form-input" required />
+                            </div>
+                        ))}
+                    </div>
+                    <div>
+                        <label className="block text-sm font-bold text-text-secondary mb-1">Selecione a Resposta Correta</label>
+                        <div className="flex flex-wrap gap-4 mt-2">
+                            {currentPergunta.opcoes.map((opcao, index) => (
+                                opcao.trim() && (
+                                    <label key={index} className="flex items-center gap-2 p-3 border border-slate-300 rounded-lg has-[:checked]:bg-green-100 has-[:checked]:border-green-400 cursor-pointer">
+                                        <input type="radio" name="respostaCorreta" value={opcao} checked={currentPergunta.respostaCorreta === opcao} onChange={e => setCurrentPergunta(p => ({ ...p, respostaCorreta: e.target.value }))} className="w-4 h-4 text-brand-primary focus:ring-accent" />
+                                        <span>{opcao}</span>
+                                    </label>
+                                )
+                            ))}
+                        </div>
+                    </div>
+                    <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                        <button type="button" onClick={resetForm} className="btn btn-secondary">Limpar / Cancelar</button>
+                        <button type="submit" disabled={isSaving} className="btn btn-primary">{isSaving ? 'Salvando...' : 'Salvar Pergunta'}</button>
+                    </div>
+                </form>
+            </div>
+            <div className="bg-surface p-6 rounded-xl shadow-lg">
+                <h3 className="text-xl font-serif font-bold text-brand-primary mb-4">Perguntas Cadastradas</h3>
+                {loading ? <InlineSpinner /> : (
+                    <div className="space-y-4">
+                        {perguntas.length === 0 ? <p className="text-text-secondary">Nenhuma pergunta cadastrada ainda.</p> : perguntas.map(p => (
+                            <div key={p.id} className="border border-slate-200 p-4 rounded-lg bg-slate-50">
+                                <div className="flex justify-between items-start gap-4 mb-2">
+                                    <p className="font-semibold flex-1">{p.enunciado}</p>
+                                    <span className="text-xs font-bold bg-blue-100 text-blue-800 py-1 px-2 rounded-full whitespace-nowrap">{p.categoria || 'Geral'}</span>
+                                </div>
+                                <ul className="list-disc pl-5 space-y-1 text-sm text-text-secondary">
+                                    {p.opcoes.map((opt, i) => (
+                                        <li key={i} className={opt === p.respostaCorreta ? 'font-bold text-green-700' : ''}>{opt} {opt === p.respostaCorreta && '✓'}</li>
+                                    ))}
+                                </ul>
+                                {p.referencia && <p className="text-xs text-text-secondary mt-2"><strong>Ref:</strong> {p.referencia}</p>}
+                                <div className="flex justify-end gap-3 mt-3">
+                                    <button onClick={() => handleEdit(p)} className="text-sm font-semibold text-blue-600 hover:underline">Editar</button>
+                                    <button onClick={() => setDeleteModal({ isOpen: true, id: p.id })} className="text-sm font-semibold text-red-600 hover:underline">Excluir</button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+    
+    function ConteudoAulaModal({ isOpen, onClose, aula }) {
+        const [conteudos, setConteudos] = useState([]); const [loading, setLoading] = useState(false); const [editingBlock, setEditingBlock] = useState(null); const [isSaving, setIsSaving] = useState(false); const toast = useToast();
+        const aulaConteudosRef = db.collection('aulas').doc(aula.id).collection('conteudos');
+        const fetchConteudos = useCallback(async () => { if (!aula.id) return; setLoading(true); try { const snapshot = await aulaConteudosRef.orderBy('order').get(); setConteudos(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); } catch (error) { toast.error("Erro ao carregar conteúdo."); } setLoading(false); }, [aula.id, toast]);
+        useEffect(() => { if (isOpen) { fetchConteudos(); } }, [isOpen, fetchConteudos]);
+        const handleSaveBlock = async (e) => { e.preventDefault(); if (!editingBlock) return; setIsSaving(true); try { if (editingBlock.id) { await aulaConteudosRef.doc(editingBlock.id).update(editingBlock); } else { const newOrder = conteudos.length > 0 ? Math.max(...conteudos.map(c => c.order)) + 1 : 1; await aulaConteudosRef.add({ ...editingBlock, aulaId: aula.id, order: newOrder }); } toast.success("Conteúdo salvo com sucesso!"); setEditingBlock(null); fetchConteudos(); } catch (error) { toast.error("Erro ao salvar conteúdo."); } finally { setIsSaving(false); } };
+        const handleDeleteBlock = async (blockId) => { if (window.confirm("Tem certeza que deseja excluir este bloco?")) { try { await aulaConteudosRef.doc(blockId).delete(); toast.success("Bloco excluído!"); fetchConteudos(); } catch (error) { toast.error("Erro ao excluir bloco."); } } };
+        const startNewBlock = (type) => { let content; switch(type) { case 'link': content = { url: '', displayText: '' }; break; case 'imagem': content = { url: '', altText: '' }; break; default: content = ''; } setEditingBlock({ type, content }); };
+        const renderEditForm = () => { if (!editingBlock) return null; const { type, content } = editingBlock; return ( <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"> <div className="bg-surface rounded-xl shadow-2xl p-6 w-full max-w-2xl"> <h3 className="text-xl font-bold font-serif text-brand-primary mb-4">{editingBlock.id ? 'Editar' : 'Adicionar'} Bloco de {type}</h3> <form onSubmit={handleSaveBlock} className="space-y-4"> {type === 'texto' && <RichTextEditor value={content} onEditorChange={c => setEditingBlock(b => ({ ...b, content: c }))} height={250} />} {type === 'versiculo' && <RichTextEditor value={content} onEditorChange={c => setEditingBlock(b => ({ ...b, content: c }))} height={200} />} {type === 'link' && (<> <div><label className="block text-sm font-bold text-text-secondary mb-1">URL</label><input type="url" value={content.url} onChange={e => setEditingBlock(b => ({ ...b, content: { ...b.content, url: e.target.value } }))} className="form-input" required/></div> <div><label className="block text-sm font-bold text-text-secondary mb-1">Texto de Exibição</label><input type="text" value={content.displayText} onChange={e => setEditingBlock(b => ({ ...b, content: { ...b.content, displayText: e.target.value } }))} className="form-input" required/></div> </>)} {type === 'imagem' && (<> <div><label className="block text-sm font-bold text-text-secondary mb-1">URL da Imagem</label><input type="url" value={content.url} onChange={e => setEditingBlock(b => ({ ...b, content: { ...b.content, url: e.target.value } }))} className="form-input" required/></div> <div><label className="block text-sm font-bold text-text-secondary mb-1">Texto Alternativo (acessibilidade)</label><input type="text" value={content.altText} onChange={e => setEditingBlock(b => ({ ...b, content: { ...b.content, altText: e.target.value } }))} className="form-input" /></div> </>)} <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 mt-4"> <button type="button" onClick={() => setEditingBlock(null)} className="btn btn-secondary">Cancelar</button> <button type="submit" disabled={isSaving} className="btn btn-accent">{isSaving ? 'Salvando...' : 'Salvar'}</button> </div> </form> </div> </div> ); };
+        if (!isOpen) return null;
+        return ( <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"> {renderEditForm()} <div className="bg-surface rounded-xl shadow-2xl p-6 w-full max-w-4xl max-h-[90vh] flex flex-col"> <div className="flex justify-between items-start mb-4"> <div> <h2 className="text-xl font-bold font-serif text-brand-primary">Gerenciar Conteúdo da Aula</h2> <p className="text-text-secondary">{aula.titulo}</p> </div> <button onClick={onClose} className="p-2 rounded-full hover:bg-slate-200 font-bold text-slate-500">X</button> </div> <div className="flex-grow overflow-y-auto pr-2 space-y-4"> {loading ? <InlineSpinner/> : conteudos.length === 0 ? <p className="text-center text-text-secondary p-6 bg-slate-50 rounded-lg">Nenhum conteúdo adicionado ainda.</p> : conteudos.map(block => ( <div key={block.id} className="border border-slate-200 p-3 rounded-md flex justify-between items-center bg-slate-50"> <div> <p className="font-bold">Bloco de {block.type}</p> <p className="text-xs text-text-secondary truncate max-w-xs">{typeof block.content === 'string' ? block.content.replace(/<[^>]+>/g, '') : block.content.url}</p> </div> <div className="space-x-2"> <button onClick={() => setEditingBlock(block)} className="text-sm font-semibold text-blue-600 hover:underline">Editar</button> <button onClick={() => handleDeleteBlock(block.id)} className="text-sm font-semibold text-red-600 hover:underline">Excluir</button> </div> </div> ))} </div> <div className="border-t border-slate-200 pt-4 mt-4 flex items-center justify-between"> <div className="flex gap-2 flex-wrap"> <button onClick={() => startNewBlock('texto')} className="bg-blue-100 text-blue-800 text-sm font-bold py-1 px-3 rounded-full hover:bg-blue-200">+ Texto</button> <button onClick={() => startNewBlock('versiculo')} className="bg-green-100 text-green-800 text-sm font-bold py-1 px-3 rounded-full hover:bg-green-200">+ Versículo</button> <button onClick={() => startNewBlock('link')} className="bg-purple-100 text-purple-800 text-sm font-bold py-1 px-3 rounded-full hover:bg-purple-200">+ Link</button> <button onClick={() => startNewBlock('imagem')} className="bg-yellow-100 text-yellow-800 text-sm font-bold py-1 px-3 rounded-full hover:bg-yellow-200">+ Imagem</button> </div> <button onClick={onClose} className="btn btn-primary">Fechar</button> </div> </div> </div> );
+    }
+    
+    function QuizAulaModal({ isOpen, onClose, onSave, aula }) {
+        const [quizData, setQuizData] = useState({ perguntas: [] }); const [loading, setLoading] = useState(true); const [isSaving, setIsSaving] = useState(false); const toast = useToast(); const quizRef = db.collection('aulas').doc(aula.id).collection('quizzes').doc('main');
+        useEffect(() => { if (isOpen) { setLoading(true); quizRef.get().then(doc => { if (doc.exists) setQuizData(doc.data()); else setQuizData({ perguntas: [] }); }).finally(() => setLoading(false)); } }, [isOpen, aula.id]);
+        const handleQuizChange = (qIndex, field, value, oIndex = null) => { const newPerguntas = quizData.perguntas.map((pergunta, i) => { if (i !== qIndex) return pergunta; if (field === 'opcao') { const newOpcoes = [...pergunta.opcoes]; newOpcoes[oIndex] = value; const respostaCorreta = pergunta.respostaCorreta === pergunta.opcoes[oIndex] ? value : pergunta.respostaCorreta; return { ...pergunta, opcoes: newOpcoes, respostaCorreta }; } return { ...pergunta, [field]: value }; }); setQuizData({ perguntas: newPerguntas }); };
+        const addPergunta = () => setQuizData(prev => ({ perguntas: [...prev.perguntas, { pergunta: '', opcoes: ['', ''], respostaCorreta: '', pontos: 10 }] }));
+        const removePergunta = (qIndex) => setQuizData(prev => ({ perguntas: prev.perguntas.filter((_, i) => i !== qIndex) }));
+        const handleSaveQuiz = async () => { const quizValido = quizData.perguntas.every(p => p.pergunta && p.opcoes.every(o => o) && p.respostaCorreta); if (quizData.perguntas.length > 0 && !quizValido) { toast.error("Preencha todos os campos de todas as perguntas."); return; } setIsSaving(true); try { await quizRef.set(quizData); toast.success("Quiz da aula salvo com sucesso!"); onSave(); } catch (e) { toast.error("Erro ao salvar o quiz."); } finally { setIsSaving(false); onClose(); } };
+        if (!isOpen) return null;
+        return ( <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"> <div className="bg-surface rounded-xl shadow-2xl p-6 w-full max-w-4xl max-h-[90vh] flex flex-col"> <div className="flex justify-between items-start mb-4"> <div><h2 className="text-xl font-bold font-serif text-brand-primary">Gerenciar Quiz da Aula</h2><p className="text-text-secondary">{aula.titulo}</p></div> <button onClick={onClose} className="p-2 rounded-full hover:bg-slate-200 font-bold text-slate-500">X</button> </div> {loading ? <InlineSpinner /> : ( <div className="flex-grow overflow-y-auto pr-2 space-y-4"> {quizData.perguntas.map((p, qIndex) => ( <div key={qIndex} className="p-4 bg-slate-50 border border-slate-200 rounded-lg relative"> <button type="button" onClick={() => removePergunta(qIndex)} className="absolute top-2 right-2 text-red-500 hover:text-red-700 font-bold p-1 rounded-full bg-red-100 text-xs">X</button> <p className="font-bold mb-2">Pergunta #{qIndex + 1}</p> <div className="space-y-3"> <textarea value={p.pergunta} onChange={e => handleQuizChange(qIndex, 'pergunta', e.target.value)} className="form-input" rows="2" placeholder="Enunciado da pergunta" required></textarea> <div className="grid grid-cols-1 md:grid-cols-2 gap-4"> <input type="text" value={p.opcoes[0]} onChange={e => handleQuizChange(qIndex, 'opcao', e.target.value, 0)} placeholder="Opção 1" className="form-input" required /> <input type="text" value={p.opcoes[1]} onChange={e => handleQuizChange(qIndex, 'opcao', e.target.value, 1)} placeholder="Opção 2" className="form-input" required /> </div> <div className="flex gap-4 items-center"><label className="text-sm font-bold">Correta:</label> <label className="flex items-center gap-2 p-2 border border-slate-300 rounded-lg has-[:checked]:bg-green-100 has-[:checked]:border-green-400 cursor-pointer"><input type="radio" name={`correta-${qIndex}`} value={p.opcoes[0]} checked={p.respostaCorreta === p.opcoes[0]} onChange={e => handleQuizChange(qIndex, 'respostaCorreta', e.target.value)} className="w-4 h-4 text-brand-primary focus:ring-accent" /><span>Opção 1</span></label> <label className="flex items-center gap-2 p-2 border border-slate-300 rounded-lg has-[:checked]:bg-green-100 has-[:checked]:border-green-400 cursor-pointer"><input type="radio" name={`correta-${qIndex}`} value={p.opcoes[1]} checked={p.respostaCorreta === p.opcoes[1]} onChange={e => handleQuizChange(qIndex, 'respostaCorreta', e.target.value)} className="w-4 h-4 text-brand-primary focus:ring-accent"/><span>Opção 2</span></label> </div> </div> </div> ))} <button type="button" onClick={addPergunta} className="mt-4 bg-blue-100 text-blue-800 font-bold py-2 px-4 rounded-lg hover:bg-blue-200 w-full">+ Adicionar Pergunta</button> </div> )} <div className="border-t border-slate-200 pt-4 mt-4 flex justify-end gap-3"> <button onClick={onClose} className="btn btn-secondary">Cancelar</button> <button onClick={handleSaveQuiz} disabled={isSaving || loading} className="btn btn-accent">{isSaving ? 'Salvando...' : 'Salvar Quiz'}</button> </div> </div> </div> );
+    }
+
+    function LicaoForm({ licao, onSave, onCancel }) {
+        const [formData, setFormData] = useState({ titulo: '', tema: '', data: '' }); const [isSaving, setIsSaving] = useState(false); const [aulas, setAulas] = useState([{ titulo: '', data: '' }]); const [aulasParaDeletar, setAulasParaDeletar] = useState([]); const toast = useToast();
+        const [conteudoModal, setConteudoModal] = useState({ isOpen: false, aula: null }); const [quizModal, setQuizModal] = useState({ isOpen: false, aula: null });
+        useEffect(() => { const initialData = { titulo: licao?.titulo || '', tema: licao?.tema || '', data: licao?.data || '' }; setFormData(initialData); setAulasParaDeletar([]); if (licao?.id) { db.collection('aulas').where('licaoId', '==', licao.id).orderBy('data').get().then(snapshot => { const licaoAulas = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); setAulas(licaoAulas.length > 0 ? licaoAulas : [{ titulo: '', data: '' }]); }); } else { setAulas([{ titulo: '', data: '' }]); } }, [licao]);
+        const handleChange = (e) => setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+        const handleAulaChange = (index, field, value) => { const novasAulas = [...aulas]; novasAulas[index][field] = value; setAulas(novasAulas); };
+        const addAula = () => setAulas([...aulas, { titulo: '', data: '' }]);
+        const removeAula = (index) => { const aulaParaRemover = aulas[index]; if (aulaParaRemover.id) setAulasParaDeletar(prev => [...prev, aulaParaRemover.id]); setAulas(aulas.filter((_, i) => i !== index)); };
+        const handleSubmit = async (e) => { e.preventDefault(); setIsSaving(true); try { let licaoId = licao ? licao.id : null; const dadosLicao = { ...formData }; if (!dadosLicao.data) dadosLicao.data = new Date().toISOString().split('T')[0]; if (!licaoId) { const newLicaoRef = await db.collection('licoes').add(dadosLicao); licaoId = newLicaoRef.id; } else { await db.collection('licoes').doc(licaoId).update(dadosLicao); } const aulasPromises = aulas.map(async (aula) => { if (aula.titulo && aula.data) { const aulaData = { ...aula, licaoId: licaoId }; if (aula.id) await db.collection('aulas').doc(aula.id).update(aulaData); else await db.collection('aulas').add(aulaData); } }); await Promise.all(aulasPromises); if (aulasParaDeletar.length > 0) { const deleteBatch = db.batch(); aulasParaDeletar.forEach(aulaId => { deleteBatch.delete(db.collection('aulas').doc(aulaId)); }); await deleteBatch.commit(); } toast.success('Lição salva com sucesso!'); onSave(); } catch (error) { toast.error("Erro ao salvar lição."); } finally { setIsSaving(false); } };
+        return ( <> {conteudoModal.isOpen && <ConteudoAulaModal isOpen={conteudoModal.isOpen} onClose={() => setConteudoModal({ isOpen: false, aula: null })} aula={conteudoModal.aula}/>} {quizModal.isOpen && <QuizAulaModal isOpen={quizModal.isOpen} onClose={() => setQuizModal({ isOpen: false, aula: null })} aula={quizModal.aula} onSave={() => {}} />} <div className="bg-surface p-6 rounded-xl shadow-lg mb-8"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-6">{licao ? 'Editar Lição' : 'Nova Lição'}</h2> <form onSubmit={handleSubmit} className="space-y-8"> <div className="p-4 border border-slate-200 rounded-lg"> <h3 className="text-xl font-serif text-brand-primary border-b border-slate-200 pb-2 mb-4">Informações da Lição</h3> <div className="grid grid-cols-1 md:grid-cols-2 gap-6"> <div><label className="block text-sm font-bold text-text-secondary mb-1">Título da Lição</label><input type="text" name="titulo" value={formData.titulo} onChange={handleChange} className="form-input" required /></div> <div><label className="block text-sm font-bold text-text-secondary mb-1">Tema Principal</label><input type="text" name="tema" value={formData.tema} onChange={handleChange} className="form-input" /></div> <div className="md:col-span-2"><label className="block text-sm font-bold text-text-secondary mb-1">Data de Início da Lição</label><input type="date" name="data" value={formData.data} onChange={handleChange} className="form-input" required /></div> </div> </div> <div className="p-4 border border-slate-200 rounded-lg"> <h3 className="text-xl font-serif text-brand-primary border-b border-slate-200 pb-2 mb-4">Aulas da Lição</h3> <p className="text-sm text-text-secondary mb-4">Adicione as aulas para esta lição. O conteúdo e o quiz de cada aula podem ser gerenciados após salvar a lição pela primeira vez.</p> {aulas.map((aula, index) => ( <div key={aula.id || index} className="grid grid-cols-1 md:grid-cols-5 items-center gap-3 p-3 mb-3 bg-slate-50 border border-slate-200 rounded-lg"> <div className="md:col-span-2"><label className="text-xs font-bold text-text-secondary">Título da Aula</label><input type="text" value={aula.titulo} onChange={e => handleAulaChange(index, 'titulo', e.target.value)} placeholder="Ex: A Igreja Primitiva" className="form-input !p-2" /></div> <div><label className="text-xs font-bold text-text-secondary">Data da Aula</label><input type="date" value={aula.data} onChange={e => handleAulaChange(index, 'data', e.target.value)} className="form-input !p-2" /></div> <div className="md:col-span-2 flex gap-2 justify-end"> <button type="button" onClick={() => setConteudoModal({ isOpen: true, aula })} disabled={!aula.id} className="btn bg-blue-600 hover:bg-blue-700 text-white !py-1 !px-3 !text-xs" title="Gerenciar Conteúdo">Conteúdo</button> <button type="button" onClick={() => setQuizModal({ isOpen: true, aula })} disabled={!aula.id} className="btn bg-purple-600 hover:bg-purple-700 text-white !py-1 !px-3 !text-xs" title="Gerenciar Quiz">Quiz</button> <button type="button" onClick={() => removeAula(index)} className="text-red-500 hover:text-red-700 font-bold p-2 rounded-full bg-red-100" title="Remover Aula">X</button> </div> </div> ))} <button type="button" onClick={addAula} className="mt-2 text-sm text-brand-primary font-bold hover:underline">+ Adicionar Outra Aula</button> </div> <div className="mt-8 flex justify-end gap-4 border-t border-slate-200 pt-6"> <button type="button" onClick={onCancel} className="btn btn-secondary">Cancelar</button> <button type="submit" disabled={isSaving} className="btn btn-accent">{isSaving ? 'Salvando...' : 'Salvar Lição Completa'}</button> </div> </form> </div> </> );
+    }
+    
+    function CadastroAlunoForm({ onAlunoCadastrado }) { const [nome, setNome] = useState(''); const [isSaving, setIsSaving] = useState(false); const toast = useToast(); const { ref: celularRef } = useIMask({ mask: '(00) 0 0000-0000', lazy: false, }); const handleCadastro = async (e) => { e.preventDefault(); const celularValue = celularRef.current ? celularRef.current.value : ''; if (!nome.trim() || !celularValue.trim()) { toast.error("Nome e Celular são obrigatórios."); return; } setIsSaving(true); try { await db.collection('usuarios').add({ nome: nome, celular: celularValue, tipo: 'aluno', pontuacaoTotal: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp(), cadastradoPor: auth.currentUser.uid, }); toast.success(`Aluno ${nome} cadastrado com sucesso!`); setNome(''); if (celularRef.current) celularRef.current.value = ''; if (onAlunoCadastrado) onAlunoCadastrado(); } catch (error) { toast.error(`Erro ao cadastrar o aluno.`); } finally { setIsSaving(false); } }; return ( <div className="bg-surface p-6 rounded-xl shadow-lg mb-8"> <h3 className="text-xl font-serif font-bold text-brand-primary mb-4">Cadastrar Novo Aluno (Sem Login)</h3> <p className="text-sm text-text-secondary mb-4">Use este formulário para cadastrar alunos que participarão presencialmente, sem necessidade de acesso ao sistema.</p> <form onSubmit={handleCadastro} className="space-y-4"> <div> <label className="block text-sm font-bold text-text-secondary mb-1">Nome Completo do Aluno</label> <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} className="form-input" required /> </div> <div> <label className="block text-sm font-bold text-text-secondary mb-1">Celular</label> <input ref={celularRef} type="tel" className="form-input" required /> </div> <div className="text-right"> <button type="submit" disabled={isSaving} className="btn btn-primary"> {isSaving ? 'Salvando...' : 'Cadastrar Aluno'} </button> </div> </form> </div> ); }
+
+    function GerenciamentoAlunos({ onBack, onGoToPresenca, onSelectAluno }) {
+        const [alunos, setAlunos] = useState([]); const [loading, setLoading] = useState(true); const [filtro, setFiltro] = useState(''); const toast = useToast();
+        const [deleteModal, setDeleteModal] = useState({ isOpen: false, aluno: null }); const [isDeleting, setIsDeleting] = useState(false);
+        const fetchAlunos = useCallback(() => { setLoading(true); const unsub = db.collection('usuarios').where('tipo', '==', 'aluno').orderBy('nome').onSnapshot(snapshot => { setAlunos(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); setLoading(false); }, error => { toast.error("Erro ao carregar lista de alunos."); setLoading(false); }); return unsub; }, [toast]);
+        useEffect(() => { const unsub = fetchAlunos(); return () => unsub(); }, [fetchAlunos]);
+        const deleteCollectionByQuery = async (query) => { const snapshot = await query.get(); if (snapshot.size === 0) return; const batch = db.batch(); snapshot.docs.forEach(doc => batch.delete(doc.ref)); await batch.commit(); };
+        const handleDeleteAluno = async () => { if (!deleteModal.aluno) return; setIsDeleting(true); const alunoId = deleteModal.aluno.id; try { const deletePromises = []; deletePromises.push(deleteCollectionByQuery(db.collection('respostasQuizzes').where('alunoUid', '==', alunoId))); deletePromises.push(deleteCollectionByQuery(db.collection('presenca').where('alunoId', '==', alunoId))); deletePromises.push(deleteCollectionByQuery(db.collection('anotacoes').where('userId', '==', alunoId))); deletePromises.push(deleteCollectionByQuery(db.collection('comentarios').where('autorId', '==', alunoId))); await Promise.all(deletePromises); await db.collection('usuarios').doc(alunoId).delete(); toast.success(`Aluno "${deleteModal.aluno.nome}" e todos os seus dados foram excluídos.`); } catch (error) { toast.error("Erro ao excluir o aluno."); } finally { setIsDeleting(false); setDeleteModal({ isOpen: false, aluno: null }); } };
+        const alunosFiltrados = alunos.filter(a => a.nome && a.nome.toLowerCase().includes(filtro.toLowerCase()));
+        if (loading) return <InlineSpinner />;
+        return ( <div> <ConfirmationModal isOpen={deleteModal.isOpen} onClose={() => setDeleteModal({ isOpen: false, aluno: null })} onConfirm={handleDeleteAluno} title="Excluir Aluno" message={`Tem certeza que deseja excluir permanentemente o aluno "${deleteModal.aluno?.nome}" e todos os seus dados? Esta ação não pode ser desfeita.`} /> <button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar para o Painel</button> <CadastroAlunoForm onAlunoCadastrado={fetchAlunos} /> <div className="bg-surface p-6 rounded-xl shadow-lg mt-6"> <div className="flex flex-col sm:flex-row justify-between items-center mb-4"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4 sm:mb-0">Alunos Cadastrados</h2> <button onClick={onGoToPresenca} className="btn bg-green-600 hover:bg-green-700 text-white">Registrar Presença</button> </div> <input type="text" value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="🔎 Filtrar por nome..." className="form-input mb-6" /> {alunos.length === 0 ? (<p className="text-center text-text-secondary mt-6 bg-slate-50 p-4 rounded-lg">Nenhum aluno cadastrado.</p>) : ( <div className="overflow-x-auto"> <table className="w-full text-left table-auto"> <thead> <tr className="bg-slate-100 border-b border-slate-200"><th className="p-3 font-semibold">Nome</th><th className="p-3 font-semibold text-center">Pontuação</th><th className="p-3 font-semibold text-center">Ações</th></tr> </thead> <tbody> {alunosFiltrados.map(aluno => ( <tr key={aluno.id} className="border-b border-slate-100 hover:bg-slate-50"> <td className="p-3 font-medium">{aluno.nome}</td> <td className="p-3 text-center font-semibold text-accent">{aluno.pontuacaoTotal || 0}</td> <td className="p-3 text-center space-x-2"> <button onClick={() => onSelectAluno(aluno)} className="btn bg-blue-600 text-white !py-1 !px-3 !text-xs">Detalhes</button> <button onClick={() => setDeleteModal({ isOpen: true, aluno: aluno })} className="btn btn-danger !py-1 !px-3 !text-xs">Excluir</button> </td> </tr> ))} </tbody> </table> {alunosFiltrados.length === 0 && <p className="text-center text-text-secondary mt-6">Nenhum aluno encontrado com este filtro.</p>} </div> )} </div> </div> );
+    }
+    
+    function AlunoDetailViewProfessor({ aluno, licoes, aulas, onBack }) {
+        const [desempenho, setDesempenho] = useState({ respostas: [], presencas: new Set() }); const [loading, setLoading] = useState(true); const [modal, setModal] = useState({ isOpen: false, type: '', data: null, title: '', message: '' }); const [isRecalculating, setIsRecalculating] = useState(false); const toast = useToast();
+        const fetchData = useCallback(async () => { setLoading(true); try { const respSnap = await db.collection('respostasQuizzes').where('alunoUid', '==', aluno.id).get(); const presencaSnap = await db.collection('presenca').where('alunoId', '==', aluno.id).get(); setDesempenho({ respostas: respSnap.docs.map(d => ({...d.data(), id: d.id })), presencas: new Set(presencaSnap.docs.map(d => d.data().aulaId)) }); } catch (e) { toast.error("Erro ao carregar dados do aluno."); } setLoading(false); }, [aluno.id, toast]);
+        useEffect(() => { fetchData(); }, [fetchData]);
+        const handleZerarQuiz = async () => { if (modal.type !== 'aluno' || !modal.data) return; const { respostaId, alunoNome, licaoNome } = modal.data; const respostaRef = db.collection('respostasQuizzes').doc(respostaId); const userRef = db.collection('usuarios').doc(aluno.id); try { await db.runTransaction(async (transaction) => { const respostaDoc = await transaction.get(respostaRef); if (!respostaDoc.exists) { throw new Error("Resposta do quiz não encontrada."); } const pontosParaSubtrair = respostaDoc.data().pontuacaoObtida || 0; transaction.update(userRef, { pontuacaoTotal: firebase.firestore.FieldValue.increment(-pontosParaSubtrair) }); transaction.delete(respostaRef); }); toast.success(`Quiz da lição "${licaoNome}" foi zerado para este aluno.`); fetchData(); } catch (error) { toast.error(error.message || "Erro ao zerar o quiz."); } setModal({ isOpen: false }); };
+        const handleRecalculateScore = async () => { setIsRecalculating(true); try { const respSnap = await db.collection('respostasQuizzes').where('alunoUid', '==', aluno.id).get(); const newTotal = respSnap.docs.reduce((sum, doc) => sum + (doc.data().pontuacaoObtida || 0), 0); await db.collection('usuarios').doc(aluno.id).update({ pontuacaoTotal: newTotal }); toast.success(`Pontuação recalculada para ${newTotal} pontos!`); } catch (error) { toast.error("Falha ao recalcular pontuação."); } finally { setIsRecalculating(false); } };
+        if (loading) return <InlineSpinner />;
+        const licoesConcluidas = desempenho.respostas.length; const totalAcertos = desempenho.respostas.reduce((sum, r) => sum + r.acertos, 0); const totalPerguntas = desempenho.respostas.reduce((sum, r) => sum + r.totalPerguntas, 0); const mediaAcertos = totalPerguntas > 0 ? ((totalAcertos / totalPerguntas) * 100).toFixed(1) : 0; const frequenciaGeral = aulas.length > 0 ? ((desempenho.presencas.size / aulas.length) * 100).toFixed(1) : 0;
+        return ( <div> <ConfirmationModal isOpen={modal.isOpen} onClose={() => setModal({isOpen: false})} onConfirm={handleZerarQuiz} title={modal.title} message={modal.message} /> <button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar para Alunos</button> <div className="bg-surface p-6 rounded-xl shadow-lg space-y-8"> <div className="flex flex-col sm:flex-row justify-between items-start"> <div> <h2 className="text-3xl font-serif font-bold text-brand-primary">{aluno.nome}</h2> <p className="text-text-secondary">Desempenho Individual do Aluno</p> <p className="text-2xl font-bold mt-2 text-accent">Pontuação: {aluno.pontuacaoTotal || 0}</p> </div> <button onClick={handleRecalculateScore} disabled={isRecalculating} className="btn btn-accent mt-4 sm:mt-0">{isRecalculating ? 'Recalculando...' : 'Recalcular Pontuação'}</button> </div> <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center"> <div className="bg-slate-50 p-6 rounded-lg"><p className="text-3xl font-bold text-brand-primary">{licoesConcluidas}</p><p className="font-semibold text-text-secondary">Lições Concluídas</p></div> <div className="bg-slate-50 p-6 rounded-lg"><p className="text-3xl font-bold text-brand-primary">{mediaAcertos}%</p><p className="font-semibold text-text-secondary">Média de Acertos</p></div> <div className="bg-slate-50 p-6 rounded-lg"><p className="text-3xl font-bold text-brand-primary">{frequenciaGeral}%</p><p className="font-semibold text-text-secondary">Frequência Geral</p></div> </div> <div> <h3 className="text-2xl font-serif font-bold text-brand-primary mb-4 border-t border-slate-200 pt-8">Histórico por Lição</h3> <div className="overflow-x-auto"> <table className="w-full text-left table-auto"> <thead><tr className="bg-slate-100 border-b border-slate-200"><th className="p-3 font-semibold">Lição</th><th className="p-3 font-semibold text-center">Quiz</th><th className="p-3 font-semibold text-center">Presença</th><th className="p-3 font-semibold text-center">Certificado</th><th className="p-3 font-semibold text-center">Ações</th></tr></thead> <tbody> {licoes.map(licao => { const resposta = desempenho.respostas.find(r => r.licaoId === licao.id); const aulasDaLicao = aulas.filter(a => a.licaoId === licao.id); const presencasNaLicao = aulasDaLicao.filter(a => desempenho.presencas.has(a.id)).length; const presencaAtingida = aulasDaLicao.length > 0 && presencasNaLicao === aulasDaLicao.length; const quizAtingido = resposta ? (resposta.acertos / resposta.totalPerguntas) * 100 >= 80 : false; const aptoParaCertificado = presencaAtingida && quizAtingido; return ( <tr key={licao.id} className="border-b border-slate-100"> <td className="p-3 font-medium">{licao.titulo}</td> <td className="p-3 text-center">{resposta ? `${resposta.acertos}/${resposta.totalPerguntas} (+${resposta.pontuacaoObtida} pts)` : 'Pendente'}</td> <td className="p-3 text-center">{aulasDaLicao.length > 0 ? `${presencasNaLicao}/${aulasDaLicao.length}` : 'N/A'}</td> <td className="p-3 text-center">{aptoParaCertificado ? <span className="text-xs font-bold bg-green-100 text-green-800 py-1 px-2 rounded-full">Apto</span> : <span className="text-xs font-bold bg-yellow-100 text-yellow-800 py-1 px-2 rounded-full">Não Apto</span>}</td> <td className="p-3 text-center space-x-2">{resposta && <button onClick={() => setModal({isOpen: true, type: 'aluno', data: {respostaId: resposta.id, alunoNome: aluno.nome, licaoNome: licao.titulo}, title: 'Zerar Quiz', message: `Tem certeza que deseja zerar o resultado do quiz da lição "${licao.titulo}" para ${aluno.nome}? A pontuação será subtraída.`})} className="btn btn-danger !py-1 !px-3 !text-xs">Zerar</button>}</td> </tr>); })} </tbody> </table> </div> </div> </div> </div> );
+    }
+    
+    function ControlePresenca({ licoes, onBack }) {
+        const [alunos, setAlunos] = useState([]); const [presencas, setPresencas] = useState({}); const [aulasDaLicao, setAulasDaLicao] = useState([]); const [selectedLicao, setSelectedLicao] = useState(''); const [selectedAula, setSelectedAula] = useState(''); const [loading, setLoading] = useState(false); const toast = useToast();
+        useEffect(() => { db.collection('usuarios').where('tipo', '==', 'aluno').orderBy('nome').get().then(snap => { setAlunos(snap.docs.map(doc => ({ id: doc.id, ...doc.data() }))); }); if (licoes.length > 0) { setSelectedLicao(licoes[0].id); } }, [licoes]);
+        useEffect(() => { if (!selectedLicao) return; setAulasDaLicao([]); setSelectedAula(''); db.collection('aulas').where('licaoId', '==', selectedLicao).orderBy('data').get().then(snap => { const aulas = snap.docs.map(doc => ({id: doc.id, ...doc.data()})); setAulasDaLicao(aulas); if (aulas.length > 0) { setSelectedAula(aulas[0].id); } }); }, [selectedLicao]);
+        useEffect(() => { if (!selectedAula) { setPresencas({}); return; } setLoading(true); const unsub = db.collection('presenca').where('aulaId', '==', selectedAula).onSnapshot(snapshot => { const presencasData = {}; snapshot.forEach(doc => { presencasData[doc.data().alunoId] = true; }); setPresencas(presencasData); setLoading(false); }); return () => unsub(); }, [selectedAula]);
+        const handlePresencaChange = async (alunoId, isPresente) => { const docId = `${selectedAula}_${alunoId}`; try { if (isPresente) { await db.collection('presenca').doc(docId).set({ aulaId: selectedAula, licaoId: selectedLicao, alunoId, presente: true, data: firebase.firestore.FieldValue.serverTimestamp() }); } else { await db.collection('presenca').doc(docId).delete(); } setPresencas(prev => ({ ...prev, [alunoId]: isPresente })); } catch (error) { toast.error("Erro ao salvar presença."); } };
+        return ( <div className="bg-surface p-6 rounded-xl shadow-lg"> <button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar para Alunos</button> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4">Controle de Presença</h2> <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 p-4 bg-slate-50 border border-slate-200 rounded-lg"> <div> <label className="block text-sm font-bold text-text-secondary mb-1">1. Selecione a Lição</label> <select value={selectedLicao} onChange={e => setSelectedLicao(e.target.value)} className="form-input">{licoes.map(l => <option key={l.id} value={l.id}>{l.titulo}</option>)}</select> </div> <div> <label className="block text-sm font-bold text-text-secondary mb-1">2. Selecione a Aula</label> <select value={selectedAula} onChange={e => setSelectedAula(e.target.value)} className="form-input" disabled={aulasDaLicao.length === 0}>{aulasDaLicao.length === 0 ? <option>Nenhuma aula para esta lição</option> : aulasDaLicao.map(a => <option key={a.id} value={a.id}>{new Date(a.data + 'T00:00:00').toLocaleDateString('pt-BR')} - {a.titulo}</option>)}</select> </div> </div> {loading ? <InlineSpinner /> : ( <div className="space-y-3"> {selectedAula && alunos.length > 0 ? alunos.map(aluno => ( <div key={aluno.id} className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200"> <div><p className="font-semibold">{aluno.nome}</p><p className="text-sm text-text-secondary">{aluno.celular}</p></div> <div className="flex items-center"><input type="checkbox" checked={!!presencas[aluno.id]} onChange={e => handlePresencaChange(aluno.id, e.target.checked)} className="h-6 w-6 rounded border-gray-300 text-brand-primary focus:ring-accent cursor-pointer"/></div> </div> )) : <p className="text-center text-text-secondary p-4">Selecione uma lição e uma aula para começar.</p>} </div> )} </div> );
+    }
+    
+    function AnaliseQuizView({ licoes, aulas, onBack }) {
+        const [selectedLicao, setSelectedLicao] = useState('');
+        const [quiz, setQuiz] = useState(null);
+        const [stats, setStats] = useState([]);
+        const [loading, setLoading] = useState(false);
+        const toast = useToast();
+
+        useEffect(() => {
+            if (licoes.length > 0) {
+                setSelectedLicao(licoes[0].id);
+            }
+        }, [licoes]);
+
+        useEffect(() => {
+            if (!selectedLicao) return;
+
+            const fetchQuizData = async () => {
+                setLoading(true);
+                setStats([]);
+                setQuiz(null);
+
+                const aulaDaLicao = aulas.find(a => a.licaoId === selectedLicao);
+                if (!aulaDaLicao) {
+                    toast.error("Nenhuma aula (e quiz) encontrada para esta lição.");
+                    setLoading(false);
+                    return;
+                }
+
+                try {
+                    const quizDoc = await db.collection('aulas').doc(aulaDaLicao.id).collection('quizzes').doc('main').get();
+                    if (!quizDoc.exists) {
+                        toast.error("Quiz não encontrado para a aula desta lição.");
+                        setLoading(false);
+                        return;
+                    }
+                    const quizData = quizDoc.data();
+                    setQuiz(quizData);
+
+                    const respostasSnap = await db.collection('respostasQuizzes').where('licaoId', '==', selectedLicao).get();
+                    const todasRespostas = respostasSnap.docs.map(d => d.data().respostas).flat();
+
+                    const questionStats = quizData.perguntas.map((pergunta, index) => {
+                        const respostasParaEstaPergunta = todasRespostas.filter(r => r.pergunta === pergunta.pergunta);
+                        const totalRespostas = respostasParaEstaPergunta.length;
+                        const acertos = respostasParaEstaPergunta.filter(r => r.acertou).length;
+                        const taxaAcerto = totalRespostas > 0 ? (acertos / totalRespostas) * 100 : 0;
+                        return { ...pergunta, totalRespostas, acertos, taxaAcerto };
+                    });
+
+                    setStats(questionStats.sort((a, b) => a.taxaAcerto - b.taxaAcerto));
+                } catch (error) {
+                    toast.error("Erro ao gerar análise do quiz.");
+                    console.error("Erro na análise:", error);
+                } finally {
+                    setLoading(false);
+                }
+            };
+            fetchQuizData();
+        }, [selectedLicao, aulas, toast]);
+
+        const licaoSelecionada = licoes.find(l => l.id === selectedLicao);
+
+        return (
+            <div className="bg-surface p-6 rounded-xl shadow-lg">
+                <button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar para Relatórios</button>
+                <div className="flex flex-col sm:flex-row justify-between items-center mb-6">
+                    <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4 sm:mb-0">Análise de Quizzes</h2>
+                    <select value={selectedLicao} onChange={e => setSelectedLicao(e.target.value)} className="form-input w-full sm:w-auto">
+                        {licoes.map(l => <option key={l.id} value={l.id}>{l.titulo}</option>)}
+                    </select>
+                </div>
+
+                {loading ? <InlineSpinner /> : (
+                    !quiz ? (
+                        <p className="text-center text-text-secondary mt-6 bg-slate-50 p-4 rounded-lg">Selecione uma lição para ver a análise do quiz.</p>
+                    ) : (
+                        <div>
+                            <h3 className="text-xl font-serif font-bold mb-4">Estatísticas para "{licaoSelecionada?.titulo}"</h3>
+                            {stats.length === 0 ? <p>Nenhum aluno respondeu a este quiz ainda.</p> :
+                                (<div className="space-y-4">
+                                    {stats.map((stat, index) => (
+                                        <div key={index} className="border border-slate-200 p-4 rounded-lg bg-slate-50">
+                                            <p className="font-semibold">{stat.pergunta}</p>
+                                            <p className="text-sm text-text-secondary mt-2">Resposta Correta: <span className="font-semibold">{stat.respostaCorreta}</span></p>
+                                            <div className="mt-3">
+                                                <div className="flex justify-between items-center mb-1">
+                                                    <span className={`font-bold text-lg ${stat.taxaAcerto < 50 ? 'text-red-600' : 'text-green-600'}`}>
+                                                        {stat.taxaAcerto.toFixed(1)}%
+                                                    </span>
+                                                    <span className="text-sm text-text-secondary">{stat.acertos} de {stat.totalRespostas} alunos acertaram</span>
+                                                </div>
+                                                <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                                                    <div
+                                                        className={`${stat.taxaAcerto < 50 ? 'bg-red-500' : 'bg-green-500'} h-2.5 rounded-full`}
+                                                        style={{ width: `${stat.taxaAcerto}%` }}>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>)
+                            }
+                        </div>
+                    )
+                )}
+            </div>
+        );
+    }
+
+    function RelatorioPresenca({ licoes, onBack, onGerarCertificado }) {
+      const [selectedLicao, setSelectedLicao] = useState(''); const [alunos, setAlunos] = useState([]); const [aulas, setAulas] = useState([]); const [presencas, setPresencas] = useState(new Set()); const [quizRespostasMap, setQuizRespostasMap] = useState(new Map()); const [loading, setLoading] = useState(false);
+      useEffect(() => { db.collection('usuarios').where('tipo', '==', 'aluno').orderBy('nome').get().then(snap => setAlunos(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })))); if (licoes.length > 0) setSelectedLicao(licoes[0].id); }, [licoes]);
+      useEffect(() => { if (!selectedLicao) return; setLoading(true); const fetchLicaoData = async () => { const aulasSnap = await db.collection('aulas').where('licaoId', '==', selectedLicao).orderBy('data').get(); const aulasData = aulasSnap.docs.map(d => ({id: d.id, ...d.data()})); setAulas(aulasData); if (aulasData.length > 0) { const presencasSnap = await db.collection('presenca').where('licaoId', '==', selectedLicao).get(); const presencasSet = new Set(presencasSnap.docs.map(d => `${d.data().alunoId}_${d.data().aulaId}`)); setPresencas(presencasSet); const quizRespostasSnap = await db.collection('respostasQuizzes').where('licaoId', '==', selectedLicao).get(); const respostasMap = new Map(); quizRespostasSnap.docs.forEach(d => { const data = d.data(); if (!respostasMap.has(data.alunoUid)) respostasMap.set(data.alunoUid, new Map()); respostasMap.get(data.alunoUid).set(data.aulaId, data); }); setQuizRespostasMap(respostasMap); } setLoading(false); }; fetchLicaoData(); }, [selectedLicao]);
+      const handlePrint = () => window.print(); const licaoSelecionada = licoes.find(l => l.id === selectedLicao);
+      return ( <div> <div className="no-print"><button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar para Relatórios</button></div> <div id="print-area" className="bg-surface p-6 rounded-xl shadow-lg"> <div className="flex flex-col sm:flex-row justify-between items-center mb-6 no-print"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-4 sm:mb-0">Relatório de Desempenho</h2> <div className="flex gap-4"><select value={selectedLicao} onChange={e => setSelectedLicao(e.target.value)} className="form-input">{licoes.map(l => <option key={l.id} value={l.id}>{l.titulo}</option>)}</select><button onClick={handlePrint} className="btn btn-primary">Imprimir</button></div> </div> {licaoSelecionada && (<div className="mb-6 text-center print:text-left"><h3 className="text-2xl font-serif font-bold">{licaoSelecionada.titulo}</h3><p className="text-text-secondary">{licaoSelecionada.tema}</p></div>)} {loading ? <InlineSpinner /> : (aulas.length > 0 ? ( <div className="overflow-x-auto"> <table className="w-full text-sm text-left border-collapse"> <thead> <tr className="bg-slate-100"> <th className="p-2 border border-slate-200">Aluno</th> <th className="p-2 border border-slate-200 text-center">Presença</th> <th className="p-2 border border-slate-200 text-center">Quizzes Aprovados</th> <th className="p-2 border border-slate-200 text-center">Certificado</th> </tr> </thead> <tbody> {alunos.map(aluno => { const presencasCount = aulas.reduce((count, aula) => count + (presencas.has(`${aluno.id}_${aula.id}`) ? 1 : 0), 0); const presencaAtingida = presencasCount === aulas.length; const respostasDoAluno = quizRespostasMap.get(aluno.id) || new Map(); const quizzesAprovadosCount = aulas.reduce((count, aula) => { const resp = respostasDoAluno.get(aula.id); return count + (resp && (resp.acertos / resp.totalPerguntas) * 100 >= 80 ? 1 : 0); }, 0); const todosQuizzesAprovados = quizzesAprovadosCount === aulas.length; const apto = presencaAtingida && todosQuizzesAprovados; return ( <tr key={aluno.id} className="border-b border-slate-100 hover:bg-slate-50"> <td className="p-2 border border-slate-200 font-bold">{aluno.nome}</td> <td className="p-2 border border-slate-200 text-center">{((aulas.length > 0 ? presencasCount / aulas.length : 0) * 100).toFixed(0)}%</td> <td className="p-2 border border-slate-200 text-center">{quizzesAprovadosCount}/{aulas.length}</td> <td className="p-2 border border-slate-200 text-center">{apto ? <button onClick={() => onGerarCertificado(aluno, licaoSelecionada)} className="btn bg-green-600 hover:bg-green-700 text-white !py-1 !px-2 !text-xs">Gerar</button> : <span className="text-xs font-bold bg-yellow-100 text-yellow-800 py-1 px-2 rounded-full">Não Apto</span>}</td> </tr>); })} </tbody> </table> </div>) : (<p className="text-center text-text-secondary mt-6 bg-slate-50 p-4 rounded-lg">Nenhuma aula encontrada para esta lição.</p>))} </div> </div> );
+    }
+
+    function AvisosDashboard({ onBack }) {
+      const [avisos, setAvisos] = useState([]); const [currentAviso, setCurrentAviso] = useState(null); const [newAviso, setNewAviso] = useState({ titulo: '', conteudo: '', imageUrl: '' }); const [isLoading, setIsLoading] = useState(true); const [isSaving, setIsSaving] = useState(false); const [modal, setModal] = useState({ isOpen: false, id: null }); const toast = useToast();
+      useEffect(() => { const unsub = db.collection('avisos').orderBy('createdAt', 'desc').onSnapshot(snapshot => { setAvisos(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); setIsLoading(false); }); return () => unsub(); }, []);
+      const handleSave = async (e) => { e.preventDefault(); setIsSaving(true); const avisoData = currentAviso ? { titulo: currentAviso.titulo, conteudo: currentAviso.conteudo, imageUrl: currentAviso.imageUrl || '' } : { ...newAviso, imageUrl: newAviso.imageUrl || '' }; try { if (currentAviso && currentAviso.id) { await db.collection('avisos').doc(currentAviso.id).update(avisoData); toast.success('Aviso atualizado com sucesso!'); } else { await db.collection('avisos').add({ ...avisoData, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); toast.success('Aviso publicado com sucesso!'); } setIsSaving(false); setCurrentAviso(null); setNewAviso({ titulo: '', conteudo: '', imageUrl: '' }); } catch (error) { toast.error("Erro ao salvar o aviso."); setIsSaving(false); } };
+      const confirmDelete = async () => { if (modal.id) { await db.collection('avisos').doc(modal.id).delete(); toast.success('Aviso excluído.'); setModal({ isOpen: false, id: null }); } };
+      const handleInputChange = (e, targetState) => { const { name, value } = e.target; if (targetState === 'new') { setNewAviso(prev => ({ ...prev, [name]: value })); } else { setCurrentAviso(prev => ({ ...prev, [name]: value })); } };
+      if (isLoading) return <InlineSpinner />;
+      return ( <div> <ConfirmationModal isOpen={modal.isOpen} onClose={() => setModal({ isOpen: false, id: null })} onConfirm={confirmDelete} title="Excluir Aviso" message="Tem certeza que deseja excluir este aviso?" /> <button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar para o Painel</button> <div className="bg-surface p-6 rounded-xl shadow-lg mb-8"> <h2 className="text-2xl font-serif font-bold text-brand-primary mb-4"> {currentAviso ? 'Editar Aviso' : 'Publicar Novo Aviso'} </h2> <form onSubmit={handleSave} className="space-y-4"> <div><label className="block text-sm font-bold text-text-secondary mb-1">Título do Aviso</label><input type="text" name="titulo" value={currentAviso ? currentAviso.titulo : newAviso.titulo} onChange={e => handleInputChange(e, currentAviso ? 'current' : 'new')} className="form-input" required /></div> <div><label className="block text-sm font-bold text-text-secondary mb-1">Conteúdo do Aviso</label><textarea name="conteudo" value={currentAviso ? currentAviso.conteudo : newAviso.conteudo} onChange={e => handleInputChange(e, currentAviso ? 'current' : 'new')} className="form-input" rows="4" required></textarea></div> <div><label className="block text-sm font-bold text-text-secondary mb-1">URL da Imagem (Opcional)</label><input type="url" name="imageUrl" value={currentAviso ? currentAviso.imageUrl : newAviso.imageUrl} onChange={e => handleInputChange(e, currentAviso ? 'current' : 'new')} className="form-input" /></div> <div className="flex justify-end gap-3"><button type="button" onClick={() => { setCurrentAviso(null); setNewAviso({ titulo: '', conteudo: '', imageUrl: '' }); }} className="btn btn-secondary">Limpar</button><button type="submit" disabled={isSaving} className="btn btn-primary">{isSaving ? 'Salvando...' : 'Salvar Aviso'}</button></div> </form> </div> <div className="bg-surface p-6 rounded-xl shadow-lg"> <h3 className="text-xl font-serif font-bold text-brand-primary mb-4">Avisos Publicados</h3> {avisos.length === 0 ? <p>Nenhum aviso publicado.</p> : ( <div className="space-y-4"> {avisos.map(aviso => ( <div key={aviso.id} className="border border-slate-200 p-4 rounded-lg flex justify-between items-start gap-4"> <div> <h4 className="font-bold">{aviso.titulo}</h4> <p className="text-text-secondary mt-1 whitespace-pre-wrap">{aviso.conteudo}</p> {aviso.imageUrl && <img src={aviso.imageUrl} alt={aviso.titulo} className="mt-2 rounded-md w-48 shadow-sm" />} <p className="text-xs text-slate-400 mt-2">Publicado em: {new Date(aviso.createdAt?.toDate()).toLocaleString('pt-BR')}</p> </div> <div className="flex flex-col items-end gap-2 flex-shrink-0"> <button onClick={() => setCurrentAviso(aviso)} className="text-sm font-semibold text-blue-600 hover:underline">Editar</button> <button onClick={() => setModal({ isOpen: true, id: aviso.id })} className="text-sm font-semibold text-red-600 hover:underline">Excluir</button> </div> </div> ))} </div> )} </div> </div> );
+    }
+
+    function CertificadoView({ data, onBack }) {
+        const { aluno, licao } = data; const hoje = new Date(); const dataEmissao = hoje.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+        return ( <div className="bg-white p-4"> <div className="flex justify-between items-center mb-6 no-print"><button onClick={onBack} className="font-bold text-brand-primary hover:underline">← Voltar</button><button onClick={() => window.print()} className="btn btn-primary">Imprimir</button></div> <div id="print-area" className="certificate-border font-serif text-certificate-text bg-white max-w-4xl mx-auto p-12"> <div className="text-center"> <div><h1 className="font-display text-4xl font-bold tracking-widest">CERTIFICADO DE EXCELÊNCIA</h1><h1 className="font-display text-6xl font-bold tracking-widest mt-2 text-brand-primary">BÍBLICA</h1></div> <div className="mt-8"><p className="text-base uppercase tracking-wider">ESCOLA BÍBLICA DOMINICAL – IGREJA METODISTA WESLEYANA</p><p className="text-base uppercase tracking-wider">ESTRADA DA SAUDADE</p></div> <div className="w-24 h-px bg-certificate-gold mx-auto my-8"></div> </div> <div className="text-center text-lg space-y-8 mt-8"> <p>Certificamos que</p> <p className="text-3xl font-bold text-brand-primary">{aluno.nome.toUpperCase()}</p> <p>concluiu com êxito a lição <span className="font-bold">"{licao.titulo}"</span>, demonstrando dedicação e compromisso com a Palavra de Deus.</p> <p>O(a) aluno(a) obteve <span className="font-bold">100% de frequência</span> e aproveitamento superior a <span className="font-bold">80% nas avaliações</span>.</p> <p>Este certificado é concedido como reconhecimento por sua excelência e empenho.</p> </div> <div className="mt-12 text-center italic border-l-2 border-certificate-gold pl-6 py-4 mx-auto max-w-xl"><p>"Procura apresentar-te a Deus aprovado, como obreiro que não tem de que se envergonhar, que maneja bem a palavra da verdade."</p><p className="font-bold mt-2">2 Timóteo 2:15</p></div> <div className="flex justify-around items-end mt-24 text-center"> <div><p className="border-b border-certificate-text pb-1 px-8 font-bold">{NOME_SUPERINTENDENTE}</p><p className="text-sm mt-1">Superintendente da EBD</p></div> <div><p className="border-b border-certificate-text pb-1 px-8 font-bold">{NOME_PASTOR}</p><p className="text-sm mt-1">Pastor Presidente</p></div> </div> <p className="text-center text-sm mt-16">Emitido em {dataEmissao}</p> </div> </div> );
+    }
+    
+    function ProfessorDashboard({ user, profile, onNavigate }) {
+        const [licoes, setLicoes] = useState([]); const [aulas, setAulas] = useState([]); const [isLoading, setIsLoading] = useState(true); const [view, setView] = useState('list'); const [currentLicao, setCurrentLicao] = useState(null); const [selectedAluno, setSelectedAluno] = useState(null); const [certificateData, setCertificateData] = useState(null);
+        const [deleteModal, setDeleteModal] = useState({ isOpen: false, licaoId: null, licaoTitulo: '' }); const [isDeleting, setIsDeleting] = useState(false); const toast = useToast();
+        useEffect(() => { const unsubLicoes = db.collection('licoes').orderBy('data', 'desc').onSnapshot(snap => { setLicoes(snap.docs.map(d => ({ id: d.id, ...d.data() }))); if(isLoading) setIsLoading(false); }, err => { setIsLoading(false); }); const unsubAulas = db.collection('aulas').onSnapshot(snap => setAulas(snap.docs.map(d => ({ id: d.id, ...d.data() })))); return () => { unsubLicoes(); unsubAulas(); }; }, [isLoading]);
+        const handleGerarCertificado = (aluno, licao) => { setCertificateData({ aluno, licao }); setView('certificado'); };
+        const deleteCollectionByQuery = async (query) => { const snapshot = await query.get(); const batch = db.batch(); snapshot.docs.forEach(doc => { batch.delete(doc.ref); }); await batch.commit(); };
+        const handleDeleteLicao = async () => { if (!deleteModal.licaoId) return; setIsDeleting(true); const licaoId = deleteModal.licaoId; try { const aulasSnap = await db.collection('aulas').where('licaoId', '==', licaoId).get(); const deleteSubcollectionsPromises = aulasSnap.docs.map(async (aulaDoc) => { await deleteCollectionByQuery(db.collection('aulas').doc(aulaDoc.id).collection('conteudos')); await deleteCollectionByQuery(db.collection('aulas').doc(aulaDoc.id).collection('quizzes')); }); await Promise.all(deleteSubcollectionsPromises); const deletePromises = [ deleteCollectionByQuery(db.collection('aulas').where('licaoId', '==', licaoId)), deleteCollectionByQuery(db.collection('comentarios').where('licaoId', '==', licaoId)), deleteCollectionByQuery(db.collection('presenca').where('licaoId', '==', licaoId)), deleteCollectionByQuery(db.collection('respostasQuizzes').where('licaoId', '==', licaoId)), deleteCollectionByQuery(db.collection('anotacoes').where('licaoId', '==', licaoId)), ]; await Promise.all(deletePromises); await db.collection('licoes').doc(licaoId).delete(); toast.success(`Lição "${deleteModal.licaoTitulo}" e todos os dados associados foram excluídos.`); } catch (error) { toast.error("Erro ao excluir lição."); } finally { setIsDeleting(false); setDeleteModal({ isOpen: false, licaoId: null, licaoTitulo: '' }); } };
+        
+        useEffect(() => { if (onNavigate) { if (onNavigate.type === 'aviso') { setView('avisos'); } } }, [onNavigate]);
+
+        const renderContent = () => {
+            if (isLoading) return <InlineSpinner />;
+            switch (view) {
+                case 'form': return <LicaoForm licao={currentLicao} onSave={() => { setView('list'); setCurrentLicao(null); }} onCancel={() => { setView('list'); setCurrentLicao(null); }} />;
+                case 'alunos': return <GerenciamentoAlunos onBack={() => setView('list')} onGoToPresenca={() => setView('presenca')} onSelectAluno={(aluno) => { setSelectedAluno(aluno); setView('alunoDetail'); }} />;
+                case 'alunoDetail': return <AlunoDetailViewProfessor aluno={selectedAluno} licoes={licoes} aulas={aulas} onBack={() => { setSelectedAluno(null); setView('alunos'); }} />;
+                case 'presenca': return <ControlePresenca licoes={licoes} onBack={() => setView('alunos')} />;
+                case 'relatorios': return <RelatoriosDashboard onBack={() => setView('list')} onNavigate={(v) => setView(v)} onGerarCertificado={handleGerarCertificado} />;
+                case 'analiseQuiz': return <AnaliseQuizView licoes={licoes} aulas={aulas} onBack={() => setView('relatorios')} />;
+                case 'relatorioPresenca': return <RelatorioPresenca licoes={licoes} onBack={() => setView('relatorios')} onGerarCertificado={handleGerarCertificado} />;
+                case 'certificado': return <CertificadoView data={certificateData} onBack={() => { setCertificateData(null); setView('relatorioPresenca'); }} />;
+                case 'avisos': return <AvisosDashboard onBack={() => setView('list')} />;
+                case 'quizPublico': return <GerenciamentoQuizPublico onBack={() => setView('list')} />;
+                case 'ranking': return <RankingView />;
+                case 'biblia': return <BibliaView userProfile={profile} />;
+                default: return ( <> <div className="flex flex-col sm:flex-row gap-4 mb-6"> <button onClick={() => { setCurrentLicao(null); setView('form'); }} className="btn btn-primary">+ Nova Lição</button> <button onClick={() => setView('avisos')} className="btn btn-accent">📢 Gerenciar Avisos</button> </div> <LicoesList licoes={licoes} onEdit={(l) => {setCurrentLicao(l); setView('form');}} onDelete={(l) => setDeleteModal({ isOpen: true, licaoId: l.id, licaoTitulo: l.titulo })}/> </> );
+            }
+        };
+
+        const LicoesList = ({ licoes, onEdit, onDelete }) => ( <div className="bg-surface p-6 rounded-xl shadow-lg mt-4"> <h2 className="text-2xl font-serif font-bold text-brand-primary mb-4">Lições Cadastradas</h2> <div className="space-y-4">{licoes.map(l => ( <div key={l.id} className="bg-surface p-4 rounded-lg shadow-sm border border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-center"> <div className="flex-grow mb-3 sm:mb-0"><p className="font-bold font-serif text-lg text-brand-primary">{l.titulo}</p><p className="text-sm text-text-secondary">{l.tema}</p><p className="text-xs text-text-secondary mt-1">Data: {new Date(l.data + 'T00:00:00').toLocaleDateString('pt-BR')}</p></div> <div className="flex items-center justify-end gap-2"><button onClick={() => onEdit(l)} className="btn btn-secondary !py-1 !px-3 !text-sm">Editar</button><button onClick={() => onDelete(l)} className="btn btn-danger !py-1 !px-3 !text-sm">Excluir</button></div> </div> ))} {licoes.length === 0 && <p className="text-center text-text-secondary p-4 bg-slate-50 rounded-lg">Nenhuma lição cadastrada ainda.</p>} </div> </div> );
+        
+        const RelatoriosDashboard = ({ onBack, onNavigate, onGerarCertificado }) => {
+            return (
+                <div className="bg-surface p-6 rounded-xl shadow-lg">
+                    <button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar para o Painel</button>
+                    <h2 className="text-3xl font-serif font-bold text-brand-primary mb-6">Central de Relatórios e Análises</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="border border-slate-200 p-6 rounded-lg hover:shadow-lg hover:border-accent transition-all cursor-pointer" onClick={() => onNavigate('relatorioPresenca')}>
+                            <h3 className="text-xl font-bold font-serif text-brand-primary">Relatório de Desempenho</h3>
+                            <p className="text-text-secondary mt-2">Veja a frequência dos alunos e quem está apto para o certificado por lição.</p>
+                        </div>
+                        <div className="border border-slate-200 p-6 rounded-lg hover:shadow-lg hover:border-accent transition-all cursor-pointer" onClick={() => onNavigate('analiseQuiz')}>
+                            <h3 className="text-xl font-bold font-serif text-brand-primary">Análise de Quizzes</h3>
+                            <p className="text-text-secondary mt-2">Analise a taxa de acerto por pergunta para identificar dificuldades de aprendizado.</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        
+        const tabs = [
+            { key: 'list', label: 'Lições', views: ['list', 'form'] },
+            { key: 'alunos', label: 'Alunos', views: ['alunos', 'presenca', 'alunoDetail'] },
+            { key: 'relatorios', label: 'Relatórios', views: ['relatorios', 'relatorioPresenca', 'analiseQuiz', 'certificado'] },
+            { key: 'quizPublico', label: 'Quiz Público' },
+            { key: 'ranking', label: 'Ranking' },
+            { key: 'biblia', label: 'Bíblia' },
+        ];
+
+        return ( <div className="container mx-auto px-4 sm:px-6 relative"> <ConfirmationModal isOpen={deleteModal.isOpen} onClose={() => setDeleteModal({ isOpen: false, licaoId: null, licaoTitulo: '' })} onConfirm={handleDeleteLicao} title="Excluir Lição" message={`Tem certeza que deseja excluir a lição "${deleteModal.licaoTitulo}" e todos os seus dados associados? Esta ação é irreversível.`} /> <div className="flex flex-col sm:flex-row justify-between items-center mb-6 pb-4 border-b border-slate-200 no-print"><h1 className="text-3xl font-serif font-bold text-brand-primary">Painel do Professor</h1><p className="text-lg text-text-secondary">Bem-vindo, <span className="font-bold text-brand-primary">{profile.nome}</span>!</p></div> <div className="flex items-center justify-center mb-6 no-print"><div className="flex gap-2 sm:gap-4 flex-wrap justify-center border-b border-slate-200">{tabs.map(tab => (<button key={tab.key} onClick={() => setView(tab.key)} className={`font-semibold text-base text-slate-600 hover:text-brand-primary tab-button ${(tab.views ? tab.views.includes(view) : view === tab.key) ? 'active' : ''}`}>{tab.label}</button>))}</div></div> <div>{renderContent()}</div> </div> );
+    }
+
+    // =================================================================================
+    // --- 7. VIEW UNIFICADA DE LIÇÃO ---
+    // =================================================================================
+    
+    function LicaoDetailView({ licao, profile, onBack, isProfessor = false }) { 
+      const [aulas, setAulas] = useState([]); const [loadingAulas, setLoadingAulas] = useState(true);
+      useEffect(() => { setLoadingAulas(true); db.collection('aulas').where('licaoId', '==', licao.id).orderBy('data').get().then(snapshot => { setAulas(snapshot.docs.map(doc => ({ id: doc.id, licaoId: licao.id, ...doc.data() }))); setLoadingAulas(false); }).catch(err => { setLoadingAulas(false); }); }, [licao.id]);
+      return ( <div> <button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar para a Home</button> <article className="bg-surface p-6 sm:p-8 rounded-xl shadow-lg"> <header className="border-b border-slate-200 pb-6 mb-6"><p className="text-sm text-accent font-bold uppercase tracking-wider">{licao.tema}</p><h1 className="text-4xl lg:text-5xl font-serif font-bold text-brand-primary mt-2">{licao.titulo}</h1><p className="text-text-secondary mt-3">Data da Lição: <span className="font-semibold">{new Date(licao.data + 'T00:00:00').toLocaleDateString('pt-BR')}</span></p></header> <div className="mt-10"> <h2 className="text-2xl font-serif font-bold text-brand-primary mb-4">Aulas da Lição</h2> {loadingAulas ? <InlineSpinner/> : aulas.length > 0 ? ( <div className="border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm">{aulas.map(aula => <AulaAccordionItem key={aula.id} aula={aula} profile={profile} />)}</div> ) : ( <p className="text-text-secondary p-6 bg-slate-50 rounded-lg text-center">Nenhuma aula cadastrada para esta lição.</p> )} </div> <ComentariosView licaoId={licao.id} userProfile={profile} /> {!isProfessor && <AnotacoesPessoais licaoId={licao.id} userId={profile.id} />} </article> </div> ); 
+    }
+    
+    function GlobalSearchView({ searchTerm, onNavigate, onBack }) {
+        const [results, setResults] = useState({ licoes: [], avisos: [], comentarios: [] });
+        const [loading, setLoading] = useState(true);
+        const toast = useToast();
+
+        useEffect(() => {
+            const performSearch = async () => {
+                if (!searchTerm) {
+                    setLoading(false);
+                    return;
+                }
+                setLoading(true);
+                try {
+                    const licoesPromise = db.collection('licoes').get();
+                    const avisosPromise = db.collection('avisos').get();
+                    const comentariosPromise = db.collection('comentarios').get();
+
+                    const [licoesSnap, avisosSnap, comentariosSnap] = await Promise.all([licoesPromise, avisosPromise, comentariosPromise]);
+
+                    const lowerSearchTerm = searchTerm.toLowerCase();
+                    
+                    const licoesRes = licoesSnap.docs
+                        .map(doc => ({ id: doc.id, ...doc.data() }))
+                        .filter(l => 
+                            (l.titulo || '').toLowerCase().includes(lowerSearchTerm) || 
+                            (l.tema || '').toLowerCase().includes(lowerSearchTerm)
+                        );
+
+                    const avisosRes = avisosSnap.docs
+                        .map(doc => ({ id: doc.id, ...doc.data() }))
+                        .filter(a => 
+                            (a.titulo || '').toLowerCase().includes(lowerSearchTerm) || 
+                            (a.conteudo || '').toLowerCase().includes(lowerSearchTerm)
+                        );
+
+                    const comentariosRes = comentariosSnap.docs
+                        .map(doc => ({ id: doc.id, ...doc.data() }))
+                        .filter(c => 
+                            (c.texto || '').toLowerCase().includes(lowerSearchTerm)
+                        );
+                    
+                    setResults({ licoes: licoesRes, avisos: avisosRes, comentarios: comentariosRes });
+
+                } catch (error) {
+                    console.error("Erro na busca:", error);
+                    toast.error("Ocorreu um erro ao realizar a busca.");
+                } finally {
+                    setLoading(false);
+                }
+            };
+            performSearch();
+        }, [searchTerm, toast]);
+
+        const totalResults = results.licoes.length + results.avisos.length + results.comentarios.length;
+
+        return (
+            <div className="container mx-auto p-4 sm:p-6">
+                <button onClick={onBack} className="font-bold mb-4 text-brand-primary hover:underline">← Voltar</button>
+                <h1 className="text-3xl font-serif font-bold text-brand-primary">Resultados da Busca por "{searchTerm}"</h1>
+                
+                {loading ? <InlineSpinner /> : (
+                    totalResults === 0 ? 
+                    <p className="mt-6 text-center text-text-secondary bg-surface p-6 rounded-lg shadow-md">Nenhum resultado encontrado para sua busca.</p> 
+                    :
+                    <div className="mt-6 space-y-8">
+                        {results.licoes.length > 0 && (
+                            <div className="bg-surface p-6 rounded-xl shadow-lg">
+                                <h2 className="text-2xl font-serif font-bold text-brand-primary mb-4">Lições Encontradas ({results.licoes.length})</h2>
+                                <div className="space-y-3">
+                                    {results.licoes.map(licao => (
+                                        <div key={licao.id} onClick={() => onNavigate({ type: 'licao', data: licao })} className="border border-slate-200 p-4 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
+                                            <p className="font-bold">{licao.titulo}</p>
+                                            <p className="text-sm text-text-secondary">{licao.tema}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        {results.avisos.length > 0 && (
+                            <div className="bg-surface p-6 rounded-xl shadow-lg">
+                                <h2 className="text-2xl font-serif font-bold text-brand-primary mb-4">Avisos Encontrados ({results.avisos.length})</h2>
+                                <div className="space-y-3">
+                                    {results.avisos.map(aviso => (
+                                        <div key={aviso.id} onClick={() => onNavigate({ type: 'aviso', data: aviso })} className="border border-slate-200 p-4 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
+                                            <p className="font-bold">{aviso.titulo}</p>
+                                            <p className="text-sm text-text-secondary line-clamp-2">{aviso.conteudo}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        {results.comentarios.length > 0 && (
+                            <div className="bg-surface p-6 rounded-xl shadow-lg">
+                                <h2 className="text-2xl font-serif font-bold text-brand-primary mb-4">Comentários Encontrados ({results.comentarios.length})</h2>
+                                <div className="space-y-3">
+                                    {results.comentarios.map(comentario => (
+                                        <div key={comentario.id} onClick={() => onNavigate({ type: 'comentario', data: comentario })} className="border border-slate-200 p-4 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors">
+                                            <p className="text-sm text-text-primary line-clamp-2">"{comentario.texto}"</p>
+                                            <p className="text-xs text-text-secondary mt-2">Por: <span className="font-bold">{comentario.autorNome}</span></p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    // =================================================================================
+    // --- 8. COMPONENTE PRINCIPAL (APP) E RENDERIZAÇÃO ---
+    // =================================================================================
+    function App() {
+        const [user, setUser] = useState(null); const [loadingAuth, setLoadingAuth] = useState(true); const [email, setEmail] = useState(''); const [senha, setSenha] = useState(''); const [loginError, setLoginError] = useState(''); const { profile, loading: loadingProfile, error: profileError } = useUserProfile(user);
+        
+        const [searchState, setSearchState] = useState({ active: false, term: '' });
+        const [navigation, setNavigation] = useState(null);
+        const licoesRef = useRef([]);
+
+        useEffect(() => {
+            if (user) {
+                console.log("Usuário autenticado. Ativando listener para 'licoes'.");
+                const unsub = db.collection('licoes').onSnapshot(snap => {
+                    licoesRef.current = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                }, error => {
+                    console.error("Erro ao carregar lições (usuário logado):", error);
+                    setLoginError("Você não tem permissão para ver as lições.");
+                });
+                return () => {
+                    console.log("Usuário deslogado ou componente desmontado. Desativando listener de 'licoes'.");
+                    unsub();
+                };
+            } else {
+                licoesRef.current = [];
+            }
+        }, [user]);
+
+        const handleSearch = (term) => {
+            setSearchState({ active: true, term });
+        };
+        const handleCloseSearch = () => {
+            setSearchState({ active: false, term: '' });
+            setNavigation(null);
+        };
+        const handleNavigate = (navData) => {
+            if (navData.type === 'comentario') {
+                const licao = licoesRef.current.find(l => l.id === navData.data.licaoId);
+                if (licao) {
+                    navData.data = licao;
+                    navData.type = 'licao';
+                } else {
+                    return;
+                }
+            }
+            setNavigation(navData);
+            setSearchState({ active: false, term: '' });
+        };
+
+        useEffect(() => { const unsub = auth.onAuthStateChanged( u => { setUser(u); setLoadingAuth(false); }, e => { setLoginError('Erro de autenticação.'); setLoadingAuth(false); } ); return () => unsub(); }, []);
+        const handleLogin = async (e) => { e.preventDefault(); setLoginError(''); try { await auth.signInWithEmailAndPassword(email, senha); } catch (e) { setLoginError(e.code === 'auth/invalid-credential' ? 'E-mail ou senha inválidos.' : 'Ocorreu um erro.'); } };
+        const handleLogout = async () => { try { await auth.signOut(); } catch (e) { console.error('Erro ao sair:', e); } };
+        if (loadingAuth || (user && loadingProfile)) { return <Spinner />; }
+        if (!user) { return ( <div className="flex items-center justify-center min-h-screen bg-background p-4"> <div className="bg-surface p-8 sm:p-10 rounded-xl shadow-2xl w-full max-w-md border border-slate-200 text-center"> <h2 className="text-3xl font-serif font-bold text-brand-primary mb-2">EBD Interativa</h2> <p className="text-text-secondary mb-8">Acesse sua conta para continuar seus estudos.</p> {loginError && <p className="bg-red-100 text-red-700 p-3 rounded-lg mb-4 text-sm font-medium">{loginError}</p>} <form onSubmit={handleLogin} className="space-y-4"><input type="email" placeholder="E-mail" value={email} onChange={e => setEmail(e.target.value)} className="form-input" required /><input type="password" placeholder="Senha" value={senha} onChange={e => setSenha(e.target.value)} className="form-input" required /><button type="submit" className="w-full btn btn-primary !py-3 !text-base">Entrar</button></form> </div> </div> ); }
+        if (profileError || !profile) { return ( <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 text-center"><h2 className="text-2xl font-bold text-brand-primary">Erro ao Carregar Perfil</h2><p className="text-text-secondary mt-2">{profileError || "Não foi possível carregar os dados do seu perfil. Por favor, tente novamente."}</p><button onClick={handleLogout} className="mt-6 btn btn-primary">Sair e Tentar Novamente</button></div> ); }
+        
+        return (
+          <BibleProvider>
+            <ToastProvider>
+                <Header user={user} onLogout={handleLogout} onSearch={handleSearch}/>
+                <main className="pt-24 md:pt-28 pb-16">
+                    {searchState.active ? (
+                        <GlobalSearchView searchTerm={searchState.term} onNavigate={handleNavigate} onBack={handleCloseSearch} />
+                    ) : (
+                        profile.tipo === 'professor' ? 
+                        <ProfessorDashboard user={user} profile={profile} onNavigate={navigation} /> : 
+                        <AlunoDashboard user={user} profile={profile} onNavigate={navigation} />
+                    )}
+                </main>
+                <Footer />
+            </ToastProvider>
+          </BibleProvider>
+        );
+    }
+
+    try { 
+      const root = ReactDOM.createRoot(document.getElementById('root')); 
+      root.render(<App />); 
+    } catch (error) { 
+      console.error('Erro Crítico ao renderizar o React:', error); 
+      document.getElementById('root').innerHTML = `<div><h2>Erro Crítico na Aplicação</h2><p>Não foi possível carregar a aplicação. Verifique o console para mais detalhes.</p><pre>${error.message}</pre></div>`; 
+    }
+  </script>
+
+</body>
+</html>
